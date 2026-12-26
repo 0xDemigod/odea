@@ -71,9 +71,13 @@ func (s *Service) applyHandoffZDRChoice(
 	ownerUserID int64,
 	targetRank int,
 	project handoffProject,
-	targetTool, finalModel, finalReasoning, arbitratedProvider string,
+	reqModel, targetTool, finalModel, finalReasoning, arbitratedProvider string,
+	arbitratedAccountID *int64,
 	setChoiceModel func(string),
-) (string, string, string, error) {
+) (string, string, string, *int64, error) {
+	if reqModel != "" || !domain.NeedsZDRModel(project.marks, targetTool, finalModel, project.machine, project.accounts) {
+		return finalModel, finalReasoning, arbitratedProvider, arbitratedAccountID, nil
+	}
 	pickRank := targetRank
 	if pickRank == 0 {
 		pickRank = domain.StandardRank
@@ -84,15 +88,19 @@ func (s *Service) applyHandoffZDRChoice(
 	})
 	// A tool the project refuses is refused as such below.
 	if pickErr != nil && domain.CheckProjectTool(project.marks, targetTool, project.machine, project.accounts) == nil {
-		return "", "", "", pickErr
+		return "", "", "", nil, pickErr
 	}
 	if zdrChoice != nil {
 		finalModel = zdrChoice.Model.ID
 		finalReasoning = domain.ReconcileModelEffort(finalModel, finalReasoning)
 		arbitratedProvider = strings.ToLower(strings.TrimSpace(zdrChoice.Model.Account))
+		if zdrChoice.Model.ToolAccountID > 0 {
+			id := zdrChoice.Model.ToolAccountID
+			arbitratedAccountID = &id
+		}
 		setChoiceModel(finalModel)
 	}
-	return finalModel, finalReasoning, arbitratedProvider, nil
+	return finalModel, finalReasoning, arbitratedProvider, arbitratedAccountID, nil
 }
 
 func buildHandoffLevelFallback(
@@ -134,4 +142,64 @@ func parseHandoffLaunchRequest(in RequestHandoffInput) (string, string, string, 
 		targetRank = rank
 	}
 	return reqTool, reqModel, reqReasoning, reqLevel, targetRank, nil
+}
+
+func buildHandoffChoice(
+	reqTool, reqModel, reqReasoning, reqLevel, currentTool, inheritedModel, inheritedReasoning string,
+	arb handoffArbitrationResult,
+) (targetTool string, toolChanged bool, choice *domain.HandoffChoice, finalModel, finalReasoning string) {
+	targetTool = reqTool
+	if targetTool == "" && arb.tool != "" {
+		targetTool = arb.tool
+	}
+	if targetTool == "" {
+		targetTool = currentTool
+	}
+	toolChanged = targetTool != "" && currentTool != "" && !strings.EqualFold(targetTool, currentTool)
+
+	setChoice := func() *domain.HandoffChoice {
+		if choice == nil {
+			choice = &domain.HandoffChoice{}
+		}
+		return choice
+	}
+	if reqTool != "" || (toolChanged && arb.tool != "") {
+		setChoice().Tool = targetTool
+	}
+	if reqModel != "" {
+		m := reqModel
+		setChoice().Model = &m
+	} else if arb.model != "" {
+		m := arb.model
+		setChoice().Model = &m
+	}
+	if reqReasoning != "" {
+		r := reqReasoning
+		setChoice().Reasoning = &r
+	} else if arb.effort != "" && reqModel == "" {
+		r := arb.effort
+		setChoice().Reasoning = &r
+	}
+	if reqLevel != "" {
+		setChoice().Level = reqLevel
+	}
+
+	finalModel, finalReasoning = domain.ResolveSuccessorModelEffort(
+		choice,
+		inheritedModel,
+		inheritedReasoning,
+		toolChanged,
+		targetTool,
+	)
+	return targetTool, toolChanged, choice, finalModel, finalReasoning
+}
+
+// handoffLevelKept is the level recorded on the successor. None when an effort
+// or a model was asked without one: the model it gets may then be of another
+// level, which its own model tells.
+func handoffLevelKept(reqLevel, reqModel, reqReasoning, inheritedLevel string) string {
+	if reqLevel == "" && reqModel == "" && reqReasoning == "" {
+		return inheritedLevel
+	}
+	return reqLevel
 }

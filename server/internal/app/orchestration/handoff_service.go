@@ -120,6 +120,7 @@ type handoffArbitrationResult struct {
 	model           string
 	effort          string
 	provider        string
+	accountID       int64
 	levelReason     string
 	arbitrated      bool
 	saturated       bool
@@ -190,6 +191,7 @@ func (s *Service) arbitrateHandoffLaunch(
 		model:           strings.TrimSpace(arbChoice.Model.ID),
 		effort:          arbChoice.Model.Effort,
 		provider:        strings.ToLower(strings.TrimSpace(arbChoice.Model.Account)),
+		accountID:       arbChoice.Model.ToolAccountID,
 		levelReason:     arbChoice.Unavailable,
 		arbitrated:      true,
 		saturated:       arbChoice.Saturated,
@@ -203,66 +205,6 @@ func (s *Service) arbitrateHandoffLaunch(
 		res.effort = ""
 	}
 	return res, nil
-}
-
-func buildHandoffChoice(
-	reqTool, reqModel, reqReasoning, reqLevel, currentTool, inheritedModel, inheritedReasoning string,
-	arb handoffArbitrationResult,
-) (targetTool string, toolChanged bool, choice *domain.HandoffChoice, finalModel, finalReasoning string) {
-	targetTool = reqTool
-	if targetTool == "" && arb.tool != "" {
-		targetTool = arb.tool
-	}
-	if targetTool == "" {
-		targetTool = currentTool
-	}
-	toolChanged = targetTool != "" && currentTool != "" && !strings.EqualFold(targetTool, currentTool)
-
-	setChoice := func() *domain.HandoffChoice {
-		if choice == nil {
-			choice = &domain.HandoffChoice{}
-		}
-		return choice
-	}
-	if reqTool != "" || (toolChanged && arb.tool != "") {
-		setChoice().Tool = targetTool
-	}
-	if reqModel != "" {
-		m := reqModel
-		setChoice().Model = &m
-	} else if arb.model != "" {
-		m := arb.model
-		setChoice().Model = &m
-	}
-	if reqReasoning != "" {
-		r := reqReasoning
-		setChoice().Reasoning = &r
-	} else if arb.effort != "" && reqModel == "" {
-		r := arb.effort
-		setChoice().Reasoning = &r
-	}
-	if reqLevel != "" {
-		setChoice().Level = reqLevel
-	}
-
-	finalModel, finalReasoning = domain.ResolveSuccessorModelEffort(
-		choice,
-		inheritedModel,
-		inheritedReasoning,
-		toolChanged,
-		targetTool,
-	)
-	return targetTool, toolChanged, choice, finalModel, finalReasoning
-}
-
-// handoffLevelKept is the level recorded on the successor. None when an effort
-// or a model was asked without one: the model it gets may then be of another
-// level, which its own model tells.
-func handoffLevelKept(reqLevel, reqModel, reqReasoning, inheritedLevel string) string {
-	if reqLevel == "" && reqModel == "" && reqReasoning == "" {
-		return inheritedLevel
-	}
-	return reqLevel
 }
 
 func (s *Service) prepareHandoffLaunch(
@@ -313,14 +255,16 @@ func (s *Service) prepareHandoffLaunch(
 		choice.Model = &m
 	}
 	arbitratedProvider := arb.provider
-	if reqModel == "" && domain.NeedsZDRModel(project.marks, targetTool, finalModel, project.machine, project.accounts) {
-		var zdrErr error
-		finalModel, finalReasoning, arbitratedProvider, zdrErr = s.applyHandoffZDRChoice(
-			ctx, sess.OwnerUserID, targetRank, project, targetTool, finalModel, finalReasoning, arbitratedProvider, setChoiceModel,
-		)
-		if zdrErr != nil {
-			return preparedHandoff{}, zdrErr
-		}
+	var arbitratedAccountID *int64
+	if arb.accountID > 0 {
+		id := arb.accountID
+		arbitratedAccountID = &id
+	}
+	finalModel, finalReasoning, arbitratedProvider, arbitratedAccountID, err = s.applyHandoffZDRChoice(
+		ctx, sess.OwnerUserID, targetRank, project, reqModel, targetTool, finalModel, finalReasoning, arbitratedProvider, arbitratedAccountID, setChoiceModel,
+	)
+	if err != nil {
+		return preparedHandoff{}, err
 	}
 	if err := s.checkHandoffToolNotSuspended(ctx, sess, targetTool); err != nil {
 		return preparedHandoff{}, err
@@ -328,7 +272,7 @@ func (s *Service) prepareHandoffLaunch(
 	if ref := domain.CheckProjectTool(project.marks, targetTool, project.machine, project.accounts); ref != nil {
 		return preparedHandoff{}, ref
 	}
-	quad, qErr := s.prepareHandoffQuadruplet(ctx, in.ActorKind, sess, reqTool, reqModel, targetTool, finalModel, arbitratedProvider, project)
+	quad, qErr := s.prepareHandoffQuadruplet(ctx, in.ActorKind, sess, reqTool, reqModel, targetTool, finalModel, arbitratedProvider, arbitratedAccountID, project)
 	if qErr != nil {
 		return preparedHandoff{}, qErr
 	}
