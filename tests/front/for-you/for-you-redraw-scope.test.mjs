@@ -344,7 +344,7 @@ test('regression #2714: answering a question keeps the remaining 1/1 request or 
       assert.equal(view.querySelector('.pt-stack .pt-end'), null, `${field}: never shows .pt-end when pending > 0`);
       assert.equal(view.querySelector('.p2-end-card'), null, `${field}: never shows .p2-end-card when pending > 0`);
       const shown = view.querySelector('.pt-fr-shown');
-      assert.ok(shown && shown.parentNode?.classList.contains(hostClass), `${field}: renders .pt-fr-shown inside .${hostClass}`);
+      assert.ok(shown && shown.parentNode?.classList.contains('p2-carousel-stage'), `${field}: renders .pt-fr-shown inside .p2-carousel-stage`);
       const reqChip = view.querySelectorAll('.pt-fr-chip')[1];
       assert.ok(reqChip, `${field}: requests filter chip is rendered`);
       reqChip.dispatchEvent({ type: 'click', preventDefault() {}, stopPropagation() {} });
@@ -353,10 +353,56 @@ test('regression #2714: answering a question keeps the remaining 1/1 request or 
       assert.equal(view.querySelector('.pt-stack .pt-end'), null, `${field} filtered: never shows .pt-end`);
       assert.equal(view.querySelector('.p2-end-card'), null, `${field} filtered: never shows .p2-end-card`);
       const shownFiltered = view.querySelector('.pt-fr-shown');
-      assert.ok(shownFiltered && shownFiltered.parentNode?.classList.contains(hostClass), `${field} filtered: keeps .pt-fr-shown`);
+      assert.ok(shownFiltered && shownFiltered.parentNode?.classList.contains('p2-carousel-stage'), `${field} filtered: keeps .pt-fr-shown inside .p2-carousel-stage`);
     }
   } finally {
     globalThis.document.querySelector = origDocQS;
+    view.className = '';
+    FY.forgetForYou();
+  }
+});
+
+test('regression #2754: patching For You restores displaced system sections before buildMainSections so no ghost remains', async () => {
+  isWide = true;
+  setCurrent('pourtoi');
+  store.clear();
+  ptState.done.clear();
+  ptState.current = null;
+  view.className = 'on';
+  try {
+    await FY.refreshForYou(true, undefined, Promise.resolve({
+      questions: [], decks: [],
+      pending_agent_invites: [{ id: 1, requester_handle: 'a@b', target_agent_id: 2, target_agent_name: 'Helper', thread_id: 3, thread_subject: 'T', created_at: '2026-12-25T10:00:00Z' }],
+      badge: 1, threads: [makeThread(1)],
+    }));
+    assert.equal(view.querySelectorAll('.pt-pinv-list').length, 1);
+
+    await FY.refreshForYou('geste', undefined, Promise.resolve({
+      questions: [], decks: [],
+      pending_agent_invites: [{ id: 2, requester_handle: 'a@b', target_agent_id: 3, target_agent_name: 'Helper 2', thread_id: 4, thread_subject: 'T2', created_at: '2026-12-25T10:05:00Z' }],
+      badge: 1, threads: [makeThread(1)],
+    }));
+    assert.equal(view.querySelectorAll('.pt-pinv-list').length, 1, '(a) updated direct .pt-main section does not duplicate');
+
+    await FY.refreshForYou('geste', undefined, Promise.resolve({
+      questions: [], decks: [], pending_agent_invites: [], badge: 0, threads: [makeThread(1)],
+    }));
+    assert.equal(view.querySelectorAll('.pt-pinv-list').length, 0, '(a) cleared direct .pt-main section leaves no ghost');
+
+    await FY.refreshForYou(true, undefined, Promise.resolve({
+      questions: [], decks: [],
+      disconnections: [{ id: 'd1', tool_name: 'Claude', machine: 'box', since: '2026-12-25T10:00:00Z' }],
+      badge: 1, threads: [makeThread(1)],
+    }));
+    assert.ok(view.querySelector('.p2-carousel-stage .pt-deconnexions.pt-fr-shown'));
+
+    await FY.refreshForYou('geste', undefined, Promise.resolve({
+      questions: [], decks: [], disconnections: [], badge: 0, threads: [makeThread(1)],
+    }));
+    assert.equal(view.querySelectorAll('.pt-deconnexions').length, 0, '(b) resolved .pt-steps card does not reappear');
+    assert.equal(view.querySelector('.pt-steps').children.length, 0, '(b) .pt-steps is empty after last card resolves');
+    assert.ok(view.querySelector('.p2-end-card'), '(b) calm end card is shown');
+  } finally {
     view.className = '';
     FY.forgetForYou();
   }
