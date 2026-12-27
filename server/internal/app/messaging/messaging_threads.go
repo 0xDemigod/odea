@@ -418,7 +418,6 @@ func (s *Service) threadListFilter(ctx context.Context, actor domain.Actor, in L
 		State:                state,
 		AfterID:              in.AfterID,
 		BeforeID:             in.BeforeID,
-		PlatformAdmin:        actor.PlatformAdmin,
 	}, nil
 }
 
