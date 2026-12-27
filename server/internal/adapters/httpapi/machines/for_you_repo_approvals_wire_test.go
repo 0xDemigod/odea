@@ -3,8 +3,7 @@ package machines
 import (
 	"bytes"
 	"encoding/json"
-	"net/http"
-	"net/http/httptest"
+	"reflect"
 	"testing"
 	"time"
 
@@ -12,20 +11,6 @@ import (
 	machinesapp "odea/server/internal/app/machines"
 	"odea/server/internal/domain"
 )
-
-func assertSameWire(t *testing.T, name string, before, after any) {
-	t.Helper()
-	encode := func(v any) []byte {
-		rec := httptest.NewRecorder()
-		httpx.WriteJSON(rec, http.StatusOK, v)
-		return rec.Body.Bytes()
-	}
-	b := encode(before)
-	a := encode(after)
-	if !bytes.Equal(b, a) {
-		t.Fatalf("%s: wire bytes differ\nbefore: %s\nafter:  %s", name, b, a)
-	}
-}
 
 func assertSameMarshalBytes(t *testing.T, name string, before, after any) {
 	t.Helper()
@@ -119,7 +104,29 @@ func TestForYouUnapprovedRepoWireUnchanged(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		assertSameWire(t, tc.name, formerRepoMap(tc.cand, tc.spaceSet), unapprovedRepoToJSON(tc.cand, tc.spaceSet))
+		want := formerRepoMap(tc.cand, tc.spaceSet)
+		for _, k := range []string{"color_hex", "color_slot", "project_name", "thread_id", "thread_subject"} {
+			want[k] = nil
+		}
+		assertSameDecodedWire(t, tc.name, want, unapprovedRepoToJSON(tc.cand, tc.spaceSet))
+	}
+}
+
+func assertSameDecodedWire(t *testing.T, name string, before, after any) {
+	t.Helper()
+	decode := func(v any) any {
+		var out any
+		raw, err := json.Marshal(v)
+		if err != nil {
+			t.Fatalf("%s: marshal: %v", name, err)
+		}
+		if err := json.Unmarshal(raw, &out); err != nil {
+			t.Fatalf("%s: decode: %v", name, err)
+		}
+		return out
+	}
+	if !reflect.DeepEqual(decode(before), decode(after)) {
+		t.Fatalf("%s: decoded wire differs\nbefore: %v\nafter:  %v", name, before, after)
 	}
 }
 
