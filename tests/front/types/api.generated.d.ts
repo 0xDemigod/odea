@@ -7478,6 +7478,7 @@ export interface OrchestrationLevelsPanelCandidateJSON {
   model: string;
   effort: string;
   provider: string;
+  account_id?: number;
   billing_tier: Apiv3BillingTier;
   selected: boolean;
   eligible: boolean;
@@ -7505,6 +7506,7 @@ export interface OrchestrationLevelsPanelChoiceJSON {
   model: string;
   effort: string;
   provider: string;
+  account_id?: number;
   rank: number;
 }
 
@@ -7596,6 +7598,7 @@ export interface OrchestrationLevelsPanelNewerModelJSON {
 export interface OrchestrationLevelsPanelNextLaunchJSON {
   level: Apiv3CognitiveLevel;
   provider: string;
+  account_id?: number;
 }
 
 /** Go: odea/server/internal/adapters/httpapi/orchestration.levelsPanelSessionJSON */
@@ -7632,6 +7635,7 @@ export interface OrchestrationModelSelectionCandidateJSON {
   tool: string;
   model_id: string;
   provider: string;
+  account_id?: number;
   rank: number;
   default_rank: number;
   serves_ranks: number[] | null;
@@ -7657,6 +7661,7 @@ export interface OrchestrationModelSelectionChoiceJSON {
   effort: string;
   tool: string;
   provider: string;
+  account_id?: number;
   rank: number;
   filling: number | null;
 }
@@ -7668,6 +7673,7 @@ export interface OrchestrationModelSelectionFallbackJSON {
   tool: string;
   tool_account: string;
   provider: string;
+  account_id?: number;
   rank: number;
   slug: string;
   role: Apiv3CognitiveLevel;

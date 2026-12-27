@@ -40597,7 +40597,7 @@ components:
               - number
               - 'null'
         id:
-          description: One of the accounts of the provider; what is set on it holds for all.
+          description: The subscription's tool account ID.
           type: integer
         label:
           type: string
@@ -40659,6 +40659,8 @@ components:
         - selected
         - tool
       properties:
+        account_id:
+          type: integer
         billing_tier:
           type: string
           enum:
@@ -40727,6 +40729,8 @@ components:
         - rank
         - tool
       properties:
+        account_id:
+          type: integer
         effort:
           type: string
         model:
@@ -41070,6 +41074,8 @@ components:
         - level
         - provider
       properties:
+        account_id:
+          type: integer
         level:
           type: string
           enum:
@@ -41179,6 +41185,8 @@ components:
         - serves_ranks
         - tool
       properties:
+        account_id:
+          type: integer
         default_rank:
           type: integer
         eligible:
@@ -41236,6 +41244,8 @@ components:
         - rank
         - tool
       properties:
+        account_id:
+          type: integer
         effort:
           type: string
         filling:
@@ -41263,6 +41273,8 @@ components:
         - tool
         - tool_account
       properties:
+        account_id:
+          type: integer
         effort:
           type: string
         filling:
