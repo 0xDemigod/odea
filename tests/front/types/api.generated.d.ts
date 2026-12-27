@@ -7543,14 +7543,6 @@ export interface OrchestrationLevelsPanelCandidateJSON {
   retry_reason: string | null;
 }
 
-/** Go: odea/server/internal/adapters/httpapi/orchestration.levelsPanelChoiceItemJSON */
-export interface OrchestrationLevelsPanelChoiceItemJSON {
-  tool: string;
-  provider: string;
-  rank: number;
-  model_id: string;
-}
-
 /** Go: odea/server/internal/adapters/httpapi/orchestration.levelsPanelChoiceJSON */
 export interface OrchestrationLevelsPanelChoiceJSON {
   tool: string;
@@ -7577,7 +7569,7 @@ export interface OrchestrationLevelsPanelHandoffJSON {
 export interface OrchestrationLevelsPanelJSON {
   levels: OrchestrationLevelsPanelLevelJSON[] | null;
   models: OrchestrationLevelsPanelModelJSON[] | null;
-  choices: OrchestrationLevelsPanelChoiceItemJSON[] | null;
+  choices: OrchestrationModelSelectionChoiceItemJSON[] | null;
   newer_models: OrchestrationLevelsPanelNewerModelJSON[] | null;
   accounts: OrchestrationLevelsPanelAccountJSON[] | null;
   next_launch: OrchestrationLevelsPanelNextLaunchJSON | null;
@@ -7635,6 +7627,7 @@ export interface OrchestrationLevelsPanelNewerModelJSON {
   tool: string;
   provider: string;
   rank: number;
+  quota_key: string;
   model: string;
   used: string;
   choice_id: string;
@@ -7702,8 +7695,10 @@ export interface OrchestrationModelSelectionCandidateJSON {
 export interface OrchestrationModelSelectionChoiceItemJSON {
   tool: string;
   provider: string;
+  quota_key: string;
   rank: number;
   model_id: string;
+  default: boolean;
 }
 
 /** Go: odea/server/internal/adapters/httpapi/orchestration.modelSelectionChoiceJSON */
