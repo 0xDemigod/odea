@@ -140,7 +140,7 @@ const participantGauge = (/** @type {import('../core/session-values-pure.js').He
  * @param {ActionsMenu | null} actionsList @param {boolean} team @param {boolean} me
  * @param {OwnersByName | null} ownersMap
  */
-function pplChip(p, codes, actionsList, team, me, ownersMap) {
+export function pplChip(p, codes, actionsList, team, me, ownersMap) {
   const human = p.agent_type === HUMAN_TYPE;
   const fullAddr = human ? null : formatAgentAddress(p, { shortModel: false });
   const title = [human ? (p.handle || authorName(p)) : (fullAddr || sessionAddress(p)),
@@ -201,6 +201,7 @@ function pplChip(p, codes, actionsList, team, me, ownersMap) {
     if (eff) attrs.dataset.tierEffort = eff;
   }
   const meta = [
+    hibernated ? null : participantMarkEl(p.session_id, p.handle),
     hibBadge ? h('span', { class: 'ppl-hib', title: hibBadge.tip, text: hibBadge.text }) : null,
     owner ? h('span', { class: 'ppl-lent', text: tp('disp.lent_by', { qui: owner }) }) : null,
     tier || modelBadge(p.model, p.effort, p),
@@ -211,7 +212,6 @@ function pplChip(p, codes, actionsList, team, me, ownersMap) {
       h('span', { class: hibernated ? 'lm hibernated' : 'lm', 'aria-hidden': 'true' }),
       toolIcon(p.agent_type),
       h('span', { class: 'ppl-name' + (p.session_role ? ' role' : ''), text: doSessionName(p) }),
-      hibernated ? null : participantMarkEl(p.session_id, p.handle),
       actionsList ? menuButton(doSessionName(p), () => actionsList(p)) : null),
     meta.length ? h('div', { class: 'ppl-l2' }, ...meta) : null);
 }
