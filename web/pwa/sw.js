@@ -464,7 +464,6 @@ const MODULES = [
   'plans/subscription-quotas-pure.js',
   'projects/project-auto-answers-pure.js',
   'projects/project-catalog.js',
-  'projects/project-mentions-pure.js',
   'projects/repositories-auto-answers.js',
   'projects/repositories-cards.js',
   'projects/repositories-catalog.js',
