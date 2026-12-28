@@ -10813,12 +10813,12 @@ export interface UiSilentSessionJSON {
   address: string;
   code: string;
   handle: string;
-  in_turn: boolean;
   last_message_at: string | null;
   presence: string | null;
   role: string;
   session_id: number;
   silent_min: number;
+  work_state: DomainSessionWorkState;
 }
 
 /** Go: odea/server/internal/adapters/httpapi/ui.silentSessionsResponse */

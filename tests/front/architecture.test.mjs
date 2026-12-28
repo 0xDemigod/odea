@@ -1447,7 +1447,6 @@ function serverCopyDrift(sources) {
 }
 
 const RAW_IN_TURN_CEILINGS = {
-  'web/js/for-you/for-you-ops.js': 1,
   'web/js/network/network-view-state.js': 1,
   'web/js/participants/participants-gauge.js': 1,
   'web/js/sessions/sessions-pure.js': 1,
