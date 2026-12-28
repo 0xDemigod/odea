@@ -28252,6 +28252,10 @@ components:
         - version
         - window_suffixes
       properties:
+        canonical_prefixes:
+          type: array
+          items:
+            type: string
         families:
           type:
             - array
