@@ -168,12 +168,14 @@ type Deps struct {
 	PasskeyRPID         string
 	PublicURL           string
 
-	UI             *uiapp.Service
-	Ephemeral      ports.PresenceStore
-	EventBus       ports.EventBus
-	Reads          *httpx.ReadModel
-	Content        ContentBridge
-	ContentActions ContentActionsBridge
+	UI *uiapp.Service
+	// ChangeSessionRole sets a session's role through the session rule.
+	ChangeSessionRole func(ctx context.Context, actor domain.Actor, sessionID int64, role string) (code, sessionRole string, err error)
+	Ephemeral         ports.PresenceStore
+	EventBus          ports.EventBus
+	Reads             *httpx.ReadModel
+	Content           ContentBridge
+	ContentActions    ContentActionsBridge
 
 	AuthLogout                       func(ctx context.Context, cookieVal string) error
 	AuthSessionState                 func(ctx context.Context, cookieVal string) (httpx.AuthSessionState, error)
