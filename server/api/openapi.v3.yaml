@@ -3582,6 +3582,14 @@ paths:
               - type: boolean
               - type: 'null'
             title: All
+        - name: thread
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: integer
+              - type: 'null'
+            title: Thread
         - name: limit
           in: query
           required: false
@@ -27396,6 +27404,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -27691,6 +27700,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -29681,6 +29691,10 @@ components:
           type:
             - string
             - 'null'
+        scheduled_wakeups:
+          type: array
+          items:
+            $ref: '#/components/schemas/Apiv3PulseScheduledWakeup'
         scope:
           type: string
           enum:
@@ -29730,6 +29744,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -29747,6 +29762,32 @@ components:
               - tool_accounts
         window_s:
           type: integer
+    Apiv3PulseScheduledWakeup:
+      type: object
+      required:
+        - number
+        - paused
+        - thread_id
+        - thread_subject
+      properties:
+        next_fire_at:
+          type: string
+        next_label:
+          type: string
+        number:
+          type: integer
+        paused:
+          type: boolean
+        recurrence:
+          type: string
+        set_by:
+          type: string
+        summary:
+          type: string
+        thread_id:
+          type: integer
+        thread_subject:
+          type: string
     Apiv3PulseSession:
       type: object
       required:
@@ -32628,6 +32669,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -34001,6 +34043,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -34259,6 +34302,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -34630,6 +34674,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -36417,6 +36462,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -40361,6 +40407,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -41436,6 +41483,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -42075,6 +42123,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -43322,6 +43371,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -43508,6 +43558,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -43850,6 +43901,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -44574,6 +44626,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -44781,6 +44834,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -45265,6 +45319,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -45362,6 +45417,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -46217,6 +46273,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -47697,6 +47754,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -49113,6 +49171,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -49775,6 +49834,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -50856,6 +50916,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -51801,6 +51862,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -51948,6 +52010,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -52431,6 +52494,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
@@ -52953,6 +53017,7 @@ components:
               - quota_history
               - quotas
               - repo_colors
+              - scheduled_wakeups
               - session_actions
               - session_activity
               - session_launches
