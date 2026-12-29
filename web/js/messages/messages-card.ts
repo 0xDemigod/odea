@@ -98,6 +98,10 @@ function msgHead(m: CardMessage, deleteBtn?: HTMLElement | null) {
     deleteBtn || null);
 }
 
+function atName(name: string) {
+  return name.startsWith('@') ? name : `@${name}`;
+}
+
 function replyLine(m: CardMessage, byId: Map<number, CardMessage>) {
   const parentId = (m.reply_to as number);
   const file = m.reply_to_file ? replyFileEl(m.thread_id, parentId, m.reply_to_file) : null;
@@ -107,7 +111,7 @@ function replyLine(m: CardMessage, byId: Map<number, CardMessage>) {
   const human = !!(t.author && t.author.agent_type === HUMAN_TYPE);
   const who = !human && t.author && t.author.session_code ? sessionStyle(t.author.session_code, t.author.repo) : null;
   return h('div', { class: 'msg-reply', title: `#${m.reply_to}` }, tp('msg.reply_to'),
-    h('strong', { class: 'msg-reply-who' + (human ? ' humain' : ''), text: authorName(t.author), style: who }), tp('msg.colon'),
+    h('strong', { class: 'msg-reply-who' + (human ? ' humain' : ''), text: atName(authorName(t.author)), style: who }), tp('msg.colon'),
     h('span', { class: 'msg-reply-x', text: ex.length > 140 ? ex.slice(0, 139) + '…' : ex }), file);
 }
 
