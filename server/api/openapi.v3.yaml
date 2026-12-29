@@ -8060,7 +8060,7 @@ paths:
   /api/v3/threads/{thread_id}/recall:
     get:
       operationId: get_threads_thread_id_recall
-      summary: Recall a thread in 8,000 characters at most
+      summary: Recall a thread in 16,000 characters at most
       tags:
         - agents
       security:
@@ -27854,6 +27854,7 @@ components:
               - continuation
               - header
               - messages
+              - open_requests
               - pinned_documents
               - project_decisions
               - thread_decisions
