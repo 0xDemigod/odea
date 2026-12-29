@@ -137,7 +137,7 @@ function sizeOf(el: SizedEl): { w: number; h: number } {
   const name = nameSpanOf(el);
   const text = !hovered && name ? name.textContent : el.textContent;
   const sign = hovered ? name?.dataset.sign : undefined;
-  const key = [el.className, el.dataset.circuit, text, sign].join('|');
+  const key = [el.className, el.dataset.circuit, el.dataset.ctxNature, text, sign].join('|');
   if (el.__size?.key !== key) el.__size = { key, w: el.offsetWidth || 60, h: el.offsetHeight || 16 };
   return el.__size;
 }
