@@ -153,6 +153,7 @@ func TestOpenAPIEnumParity(t *testing.T) {
 			valuesOf(domain.AllGuestThreadEvents()),
 		}},
 		{property: "kind", minEnums: 2, lists: []map[string]bool{
+			valuesOf(domain.AllAccountKinds()),
 			valuesOf(domain.AllAuthFactorKinds()),
 			valuesOf(domain.AllRepositoryAlertKinds()),
 			valuesOf(apiv3.AllEnrollmentKinds()),
@@ -204,6 +205,7 @@ func TestOpenAPIEnumParity(t *testing.T) {
 			valuesOf(domain.AllHumanReadStates()),
 			valuesOf(domain.AllAvailabilityActivityStates()),
 			valuesOf(domain.AllOrgAccountStates()),
+			valuesOf(domain.AllAccessLinkStates()),
 			valuesOf(domain.AllActivityStates()),
 			valuesOf(domain.AllAccountCreditStates()),
 			valuesOf(domain.AllUpdateCheckStates()),

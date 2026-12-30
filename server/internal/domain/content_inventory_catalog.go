@@ -40,6 +40,7 @@ func clearJSONB(table, column, reason string) StoredTextColumn {
 }
 
 var storedTextInventory = []StoredTextColumn{
+	clearText("access_links", "token_hash", "SHA-256 hash of a one-time access link code"),
 	clearText("actions", "content_key_id", "active encryption key identifier for encrypted action content"),
 	contentJSONB("actions", "parameters", "brief_message_id", "choice", "credit_switch", "handoff_id", "level", "machine_id", "model", "origin_thread_id", "rank", "reasoning", "role", "session_id", "session_key", "since", "thread_id", "tool", "unavailable_cause"),
 	clearText("actions", "requester_handle", "actor handle routing the action"),
@@ -77,6 +78,8 @@ var storedTextInventory = []StoredTextColumn{
 	clearText("audit_log", "action", "security audit action code"),
 	clearText("audit_log", "actor_kind", "closed actor kind enum"),
 	clearJSONB("audit_log", "details", "structured security audit metadata, not thread content"),
+	clearText("audit_log", "details_login", "account login copied from the audit metadata"),
+	clearText("audit_log", "details_name", "team or machine name copied from the audit metadata"),
 	clearText("audit_log", "object_type", "audited object type identifier"),
 	clearText("auth_factors", "credential_id", "WebAuthn passkey credential identifier"),
 	clearJSONB("auth_factors", "data", "authentication credential material and hashes"),
@@ -520,6 +523,7 @@ var storedTextInventory = []StoredTextColumn{
 	clearText("users", "display", "UI display preference enum"),
 	clearText("users", "display_name", "user account display name"),
 	clearText("users", "email", "user account email address"),
+	clearText("users", "kind", "closed user account kind enum"),
 	clearText("users", "login", "unique user login handle"),
 	clearText("users", "state", "closed user account state enum"),
 	contentText("wakeups", "body"),

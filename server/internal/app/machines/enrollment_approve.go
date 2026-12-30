@@ -22,6 +22,9 @@ func (s *EnrollmentService) ApproveEnrollmentWithOptions(ctx context.Context, ac
 	if refusal := domain.EnrollmentDeciderRefusal(actor); refusal != nil {
 		return domain.Enrollment{}, refusal
 	}
+	if refusal := actor.AccountKind.AreaRefusal(domain.AccountAreaWork); refusal != nil {
+		return domain.Enrollment{}, refusal
+	}
 	code := domain.NormalizeUserCode(rawCode)
 	if len(code) != 6 {
 		return domain.Enrollment{}, domain.InvalidInput(

@@ -140,8 +140,13 @@ Source: `shared/apiv3/refusals.go`.
 | `unknown_invitation` | `CodeUnknownInvitation` |
 | `invitation_without_address` | `CodeInvitationWithoutAddress` |
 | `account_disabled` | `CodeAccountDisabled` |
+| `administration_account` | `CodeAdministrationAccount` |
 | `unknown_account` | `CodeUnknownAccount` |
 | `invalid_account` | `CodeInvalidAccount` |
+| `access_link_pending` | `CodeAccessLinkPending` |
+| `access_link_closed` | `CodeAccessLinkClosed` |
+| `unknown_access_link` | `CodeUnknownAccessLink` |
+| `invalid_access_link` | `CodeInvalidAccessLink` |
 
 ## Threads, participants, messages, pre-flight, and mandates
 

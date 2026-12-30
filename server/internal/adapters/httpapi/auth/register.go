@@ -65,6 +65,14 @@ func Register(mux *http.ServeMux, deps Deps) {
 	// Cloisonned /admin console overview (strictly sealed to the platform admin).
 	mux.HandleFunc("GET /api/v3/admin/overview", h.handleAdminConsoleOverview)
 
+	mux.HandleFunc("PUT /api/v3/admin/users/{user_id}/state", h.handleAdminSetAccountState)
+	mux.HandleFunc("GET /api/v3/admin/journal", h.handleAdminJournal)
+
+	mux.HandleFunc("GET /api/v3/admin/access-links", h.handleAdminListAccessLinks)
+	mux.HandleFunc("POST /api/v3/admin/users/{user_id}/access-link", h.handleAdminCreateAccessLink)
+	mux.HandleFunc("POST /api/v3/admin/access-links/{link_id}/revoke", h.handleAdminRevokeAccessLink)
+	mux.HandleFunc("POST /api/v3/ui/access-link", h.handleUIRedeemAccessLink)
+
 	h.registerPasskeyRoutes(mux)
 	h.registerOnboardingRoutes(mux)
 	h.registerAdminTelemetryRoutes(mux)

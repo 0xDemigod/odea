@@ -17,6 +17,8 @@ info:
 
     - Review decks (/decks/*) and single markdown documents (/documents/*) are distinct resources; their parallel lifecycle actions (archive, restore, pin, unpin) carry `x-odea-parallel-of`.
 
+    - An administration account only opens the administration, its own account and the organizations: any other route that requires authentication answers `403` with `administration_account`.
+
     - `unread`, when it lists parts of an answer, names those that could not be read. This list of codes is open to additions: ignore a code you do not know.'
   x-odea-schema-version: 116
 x-odea-audit-summary:
@@ -149,6 +151,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SessionActivityHistoryResponseJSON'
+        4XX:
+          description: Domain or validation refusal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v3/admin/access-links:
+    get:
+      operationId: get_admin_access_links
+      summary: List access links (platform administrator)
+      tags:
+        - operator
+      security:
+        - InterfaceCookie: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthAccessLinksJSON'
+        4XX:
+          description: Domain or validation refusal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v3/admin/access-links/{link_id}/revoke:
+    post:
+      operationId: post_admin_access_links_link_id_revoke
+      summary: Revoke a pending access link (platform administrator)
+      tags:
+        - operator
+      security:
+        - InterfaceCookie: []
+      parameters:
+        - name: link_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Link Id
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthAccessLinkJSON'
         4XX:
           description: Domain or validation refusal
           content:
@@ -498,6 +549,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UiMachineRetiredJSON'
+        4XX:
+          description: Domain or validation refusal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v3/admin/journal:
+    get:
+      operationId: get_admin_journal
+      summary: "Get admin journal"
+      tags:
+        - operator
+      security:
+        - InterfaceCookie: []
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            title: Kind
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            maximum: 200
+            minimum: 1
+            default: 100
+            title: Limit
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthAdminJournalResponseJSON'
         4XX:
           description: Domain or validation refusal
           content:
@@ -894,6 +982,74 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UiAdminThreadReopenedJSON'
+        4XX:
+          description: Domain or validation refusal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v3/admin/users/{user_id}/access-link:
+    post:
+      operationId: post_admin_users_user_id_access_link
+      summary: Create a one-time access link (platform administrator)
+      tags:
+        - operator
+      security:
+        - InterfaceCookie: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: User Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessLinkCreateBody'
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthCreatedAccessLinkJSON'
+        4XX:
+          description: Domain or validation refusal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v3/admin/users/{user_id}/state:
+    put:
+      operationId: put_admin_users_user_id_state
+      summary: Suspend or reactivate an account (platform administrator)
+      tags:
+        - operator
+      security:
+        - InterfaceCookie: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: User Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountStateBody'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthAdminAccountStateJSON'
         4XX:
           description: Domain or validation refusal
           content:
@@ -10572,6 +10728,14 @@ paths:
             minimum: 1
             default: 100
             title: Limit
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - mine
+            title: Scope
       responses:
         '200':
           description: Successful response
@@ -11221,6 +11385,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
   /api/v3/ui/organizations/{org_id}:
+    get:
+      operationId: get_ui_organizations_org_id
+      summary: Get one organization as platform admin (UI)
+      tags:
+        - interface
+      security:
+        - MachineToken: []
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Org Id
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UiPeopleOrg'
+        4XX:
+          description: Domain or validation refusal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     patch:
       operationId: patch_ui_organizations_org_id
       summary: Update organizations/<org_id> (UI)
@@ -12485,6 +12676,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UiQuotasForecastResponse'
+        4XX:
+          description: Domain or validation refusal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v3/ui/access-link:
+    post:
+      operationId: post_ui_access_link
+      summary: Choose a new personal code with an access link
+      tags:
+        - interface
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessLinkBody'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthAccessLinkAccountJSON'
         4XX:
           description: Domain or validation refusal
           content:
@@ -23018,6 +23235,49 @@ components:
       additionalProperties: false
       type: object
       title: AccountProfileBody
+    AccountStateBody:
+      properties:
+        state:
+          type: string
+          enum:
+            - active
+            - suspended
+          title: State
+        confirm:
+          type: boolean
+          title: Confirm
+      additionalProperties: false
+      type: object
+      required:
+        - state
+      title: AccountStateBody
+    AccessLinkBody:
+      properties:
+        token:
+          type: string
+          maxLength: 128
+          title: Token
+        new_code:
+          type: string
+          maxLength: 160
+          title: New Code
+      additionalProperties: false
+      type: object
+      required:
+        - token
+        - new_code
+      title: AccessLinkBody
+    AccessLinkCreateBody:
+      properties:
+        current_code:
+          type: string
+          maxLength: 160
+          title: Current Code
+      additionalProperties: false
+      type: object
+      required:
+        - current_code
+      title: AccessLinkCreateBody
     AcceptedAccessIn:
       properties:
         provider:
@@ -37479,6 +37739,64 @@ components:
           type: string
         withdrawn_by:
           type: string
+    AuthAccessLinkAccountJSON:
+      type: object
+      required:
+        - login
+      properties:
+        login:
+          type: string
+    AuthAccessLinkJSON:
+      type: object
+      required:
+        - created_at
+        - expires_at
+        - id
+        - state
+        - user_id
+      properties:
+        created_at:
+          type: string
+        expires_at:
+          type: string
+        id:
+          type: integer
+        state:
+          type: string
+          enum:
+            - expired
+            - pending
+            - revoked
+            - used
+        user_id:
+          type: integer
+    AuthAccessLinksJSON:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type:
+            - array
+            - 'null'
+          items:
+            $ref: '#/components/schemas/AuthAccessLinkJSON'
+    AuthAdminAccountStateJSON:
+      type: object
+      required:
+        - login
+        - state
+        - user_id
+      properties:
+        login:
+          type: string
+        state:
+          type: string
+          enum:
+            - active
+            - suspended
+        user_id:
+          type: integer
     AuthAdminConsoleEncryptionJSON:
       type: object
       required:
@@ -37733,6 +38051,7 @@ components:
         - created_at
         - display_name
         - id
+        - kind
         - login
         - machine_count
         - platform_admin
@@ -37745,6 +38064,11 @@ components:
           type: string
         id:
           type: integer
+        kind:
+          type: string
+          enum:
+            - administration
+            - person
         login:
           type: string
         machine_count:
@@ -37772,6 +38096,104 @@ components:
             - 'null'
           items:
             $ref: '#/components/schemas/Apiv3AgentFeedback'
+    AuthAdminJournalEntryJSON:
+      type: object
+      required:
+        - actor_login
+        - actor_name
+        - at
+        - id
+        - kind
+        - organization
+        - sign_in
+        - subject
+        - team
+      properties:
+        actor_login:
+          type:
+            - string
+            - 'null'
+        actor_name:
+          type:
+            - string
+            - 'null'
+        at:
+          type: string
+        id:
+          type: integer
+        kind:
+          type: string
+          enum:
+            - access_link_created
+            - access_link_expired
+            - access_link_revoked
+            - access_link_used
+            - account_created
+            - account_reactivated
+            - account_suspended
+            - administrator_given
+            - administrator_withdrawn
+            - invitation_created
+            - invitation_revoked
+            - machine_linked
+            - machine_removed
+            - member_added
+            - member_removed
+            - organization_created
+            - organization_renamed
+            - role_changed
+            - sign_in
+            - team_created
+            - team_removed
+        organization:
+          type:
+            - string
+            - 'null'
+        sign_in:
+          anyOf:
+            - $ref: '#/components/schemas/AuthAdminJournalSignInJSON'
+            - type: 'null'
+        subject:
+          type:
+            - string
+            - 'null'
+        team:
+          type:
+            - string
+            - 'null'
+    AuthAdminJournalResponseJSON:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type:
+            - array
+            - 'null'
+          items:
+            $ref: '#/components/schemas/AuthAdminJournalEntryJSON'
+    AuthAdminJournalSignInJSON:
+      type: object
+      required:
+        - browser
+        - ip
+        - method
+        - new_ip
+        - ok
+        - origin
+      properties:
+        browser:
+          type: string
+        ip:
+          type: string
+        method:
+          type: string
+        new_ip:
+          type: boolean
+        ok:
+          type: boolean
+        origin:
+          type: string
     AuthAdminRefusalsResponseJSON:
       type: object
       required:
@@ -37965,6 +38387,19 @@ components:
         source_ip:
           type: string
         subject:
+          type: string
+    AuthCreatedAccessLinkJSON:
+      type: object
+      required:
+        - link
+        - login
+        - url
+      properties:
+        link:
+          $ref: '#/components/schemas/AuthAccessLinkJSON'
+        login:
+          type: string
+        url:
           type: string
     AuthFeedbackTelemetryJSON:
       type: object
@@ -51049,6 +51484,8 @@ components:
           type: string
         browser:
           type: string
+        created_by:
+          type: string
         display_name:
           type:
             - string
@@ -51447,6 +51884,7 @@ components:
         - display_name
         - email
         - id
+        - kind
         - login
         - platform_admin
         - state
@@ -51459,6 +51897,11 @@ components:
           type: string
         id:
           type: integer
+        kind:
+          type: string
+          enum:
+            - administration
+            - person
         login:
           type: string
         platform_admin:
@@ -53068,6 +53511,9 @@ components:
           type: string
         state:
           type: string
+          enum:
+            - active
+            - suspended
     UiPeopleInvitation:
       description: peopleInvitation is one invitation of a People organization. used_at, revoked_at, created_by and used_by are null when unset (anonymized).
       type: object
@@ -53108,6 +53554,11 @@ components:
           type: string
         state:
           type: string
+          enum:
+            - expired
+            - pending
+            - revoked
+            - used
         team:
           type: string
         team_id:
@@ -53162,6 +53613,9 @@ components:
           type: string
         state:
           type: string
+          enum:
+            - active
+            - suspended
     UiPeopleOrg:
       description: peopleOrg is one organization the caller belongs to. All slices are always present, [] when empty.
       type: object
@@ -53205,6 +53659,9 @@ components:
           type: string
         state:
           type: string
+          enum:
+            - active
+            - suspended
         suspended:
           type:
             - array
@@ -54640,6 +55097,7 @@ components:
       required:
         - display_name
         - email
+        - kind
         - login
         - platform_admin
         - short_code
@@ -54648,6 +55106,11 @@ components:
           type: string
         email:
           type: string
+        kind:
+          type: string
+          enum:
+            - administration
+            - person
         login:
           type: string
         platform_admin:

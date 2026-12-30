@@ -12,7 +12,7 @@ type Users interface {
 	CountUsers(ctx context.Context) (int64, error)
 	GetUserByID(ctx context.Context, id int64) (domain.User, error)
 	GetUserByLogin(ctx context.Context, login string) (domain.User, error)
-	GetSoleActiveUser(ctx context.Context) (domain.User, error)
+	GetSoleActivePerson(ctx context.Context) (domain.User, error)
 	UpdateUserProfile(ctx context.Context, userID int64, displayName, email *string) (domain.User, error)
 }
 
@@ -23,6 +23,7 @@ type UserProvisioning interface {
 	CreateMembership(ctx context.Context, orgID, userID int64, role string) error
 	CreateTeam(ctx context.Context, orgID int64, name string, isDefault bool) (domain.Team, error)
 	AddTeamMember(ctx context.Context, teamID, userID int64) error
+	RecordAdminEntries(ctx context.Context, entries []domain.AuditLogEntry) error
 }
 
 // Sessions manages personal code factors, browser interface sessions, and UI login audit records.

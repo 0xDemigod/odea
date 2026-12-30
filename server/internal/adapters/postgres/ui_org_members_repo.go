@@ -18,6 +18,11 @@ var (
 	_ uiports.UIOrgAccountStateRepository = (*UIRepo)(nil)
 )
 
+type orgMembershipLock struct {
+	roles             map[int64]domain.OrgRole
+	otherActiveOwners int
+}
+
 type uiWithdrawnParticipation struct {
 	threadID int64
 	agentID  int64
@@ -62,7 +67,11 @@ func (r *UIRepo) AddTeamMemberTx(ctx context.Context, actorUserID, teamID, targe
 		if tag.RowsAffected() > 0 {
 			uid := actorUserID
 			tid := teamID
-			if err := r.insertInvitationAuditLog(txCtx, now, &uid, "team.member.add", "team", &tid, loginDetails{Login: exactLogin}); err != nil {
+			orgID, err := r.teamOrganizationID(txCtx, teamID)
+			if err != nil {
+				return err
+			}
+			if err := r.insertInvitationAuditLog(txCtx, now, &uid, domain.AuditActionTeamMemberAdd, "team", &tid, teamMemberAddDetails{Login: exactLogin, OrganizationID: orgID}); err != nil {
 				return fmt.Errorf("audit team.member.add: %w", err)
 			}
 		}
@@ -110,7 +119,11 @@ func (r *UIRepo) cascadeRemoveTeamMemberTx(ctx context.Context, p uiports.Remove
 	}
 	uid := p.ActorUserID
 	tid := p.TeamID
-	if err := r.insertInvitationAuditLog(ctx, p.Now, &uid, "team.member.remove", "team", &tid, teamMemberRemoveDetails{Login: p.TargetLogin, Threads: threadsLeft}); err != nil {
+	orgID, err := r.teamOrganizationID(ctx, p.TeamID)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.insertInvitationAuditLog(ctx, p.Now, &uid, domain.AuditActionTeamMemberRemove, "team", &tid, teamMemberRemoveDetails{Login: p.TargetLogin, OrganizationID: orgID, Threads: threadsLeft}); err != nil {
 		return nil, fmt.Errorf("audit team.member.remove: %w", err)
 	}
 	return threadsLeft, nil
@@ -157,7 +170,7 @@ func (r *UIRepo) removeTeamParticipationsAndAnnounceTx(ctx context.Context, now 
 func (r *UIRepo) OrgDepartureTx(ctx context.Context, p uiports.OrgDepartureTxParams) ([]int64, error) {
 	threadsLeft := make([]int64, 0)
 	err := NewTxManager(r.pool).WithinTx(ctx, func(txCtx context.Context) error {
-		if err := r.ensureNotLastOrgOwnerTx(txCtx, p.OrgID, p.TargetRole); err != nil {
+		if err := r.ensureNotLastOrgOwnerTx(txCtx, p); err != nil {
 			return err
 		}
 		ids, err := r.cascadeOrgDepartureTx(txCtx, p)
@@ -170,16 +183,47 @@ func (r *UIRepo) OrgDepartureTx(ctx context.Context, p uiports.OrgDepartureTxPar
 	return threadsLeft, err
 }
 
-func (r *UIRepo) ensureNotLastOrgOwnerTx(ctx context.Context, orgID int64, targetRole string) error {
-	if targetRole != "owner" {
+// lockOrgMemberships locks the owners and the named members in user_id order, so two owners demoting each other at once cannot both pass the last-owner rule.
+func (r *UIRepo) lockOrgMemberships(ctx context.Context, orgID, targetUserID, actorUserID int64) (orgMembershipLock, error) {
+	lock := orgMembershipLock{roles: make(map[int64]domain.OrgRole)}
+	rows, err := r.q(ctx).Query(ctx, `
+		SELECT m.user_id, m.role, u.state = 'active' FROM memberships m
+		JOIN users u ON u.id = m.user_id
+		WHERE m.organization_id = $1 AND (m.role = 'owner' OR m.user_id IN ($2, $3))
+		ORDER BY m.user_id FOR UPDATE OF m`,
+		orgID, actorUserID, targetUserID)
+	if err != nil {
+		return lock, fmt.Errorf("lock organization memberships: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var userID int64
+		var role string
+		var active bool
+		if err := rows.Scan(&userID, &role, &active); err != nil {
+			return lock, fmt.Errorf("scan organization membership: %w", err)
+		}
+		lock.roles[userID] = domain.OrgRole(role)
+		if active && userID != targetUserID && role == string(domain.OrgRoleOwner) {
+			lock.otherActiveOwners++
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return lock, fmt.Errorf("iterate organization memberships: %w", err)
+	}
+	return lock, nil
+}
+
+func (r *UIRepo) ensureNotLastOrgOwnerTx(ctx context.Context, departure uiports.OrgDepartureTxParams) error {
+	if departure.TargetRole != string(domain.OrgRoleOwner) {
 		return nil
 	}
-	var ownerCount int
-	if err := r.q(ctx).QueryRow(ctx, `SELECT COUNT(*) FROM memberships WHERE organization_id = $1 AND role = 'owner'`, orgID).Scan(&ownerCount); err != nil {
-		return fmt.Errorf("count owners: %w", err)
+	lock, err := r.lockOrgMemberships(ctx, departure.OrgID, departure.TargetUserID, departure.ActorUserID)
+	if err != nil {
+		return err
 	}
-	if ownerCount <= 1 {
-		return uiports.ErrLastOrgOwner
+	if refusal := domain.DecideOwnerLoss(domain.OrgRoleOwner, lock.otherActiveOwners); refusal != nil {
+		return refusal
 	}
 	return nil
 }
@@ -213,9 +257,9 @@ func (r *UIRepo) cascadeOrgDepartureTx(ctx context.Context, p uiports.OrgDepartu
 		p.Now, p.TargetUserID, p.OrgID); err != nil {
 		return nil, fmt.Errorf("release org announcement takes: %w", err)
 	}
-	action := "membership.remove"
+	action := domain.AuditActionMembershipRemove
 	if p.TargetUserID == p.ActorUserID {
-		action = "membership.leave"
+		action = domain.AuditActionMembershipLeave
 	}
 	uid := p.ActorUserID
 	oid := p.OrgID
@@ -306,9 +350,9 @@ func (r *UIRepo) SetOrgAccountStateTx(ctx context.Context, p uiports.SetOrgAccou
 				return fmt.Errorf("revoke ui sessions: %w", err)
 			}
 		}
-		action := "user.enable"
+		action := domain.AuditActionUserEnable
 		if p.TargetState != "active" {
-			action = "user.disable"
+			action = domain.AuditActionUserDisable
 		}
 		uid := p.ActorUserID
 		tid := p.TargetUserID
@@ -319,42 +363,21 @@ func (r *UIRepo) SetOrgAccountStateTx(ctx context.Context, p uiports.SetOrgAccou
 	})
 }
 
-// ChangeOrgMemberRoleTx sets an organization member's role. The owners and both members involved are locked in user_id order, so two owners demoting each other at once cannot both pass the last-owner rule.
+// ChangeOrgMemberRoleTx sets an organization member's role.
 func (r *UIRepo) ChangeOrgMemberRoleTx(ctx context.Context, params uiports.ChangeOrgMemberRoleTxParams) error {
 	return NewTxManager(r.pool).WithinTx(ctx, func(txCtx context.Context) error {
 		queries := r.q(txCtx)
-		rows, err := queries.Query(txCtx, `
-			SELECT user_id, role FROM memberships
-			WHERE organization_id = $1 AND (role = 'owner' OR user_id IN ($2, $3))
-			ORDER BY user_id FOR UPDATE`,
-			params.OrgID, params.ActorUserID, params.TargetUserID)
+		lock, err := r.lockOrgMemberships(txCtx, params.OrgID, params.TargetUserID, params.ActorUserID)
 		if err != nil {
-			return fmt.Errorf("lock organization memberships: %w", err)
+			return err
 		}
-		defer rows.Close()
-		roles := make(map[int64]domain.OrgRole)
-		ownerCount := 0
-		for rows.Next() {
-			var userID int64
-			var role string
-			if err := rows.Scan(&userID, &role); err != nil {
-				return fmt.Errorf("scan organization membership: %w", err)
-			}
-			roles[userID] = domain.OrgRole(role)
-			if role == string(domain.OrgRoleOwner) {
-				ownerCount++
-			}
-		}
-		if err := rows.Err(); err != nil {
-			return fmt.Errorf("iterate organization memberships: %w", err)
-		}
-		rows.Close()
 
-		current, ok := roles[params.TargetUserID]
+		current, ok := lock.roles[params.TargetUserID]
 		if !ok {
 			return domain.ErrNotFound
 		}
-		if refusal := domain.DecideOrgRoleChange(roles[params.ActorUserID], current, params.Role, ownerCount); refusal != nil {
+		actor := domain.OrgStanding{Membership: lock.roles[params.ActorUserID], PlatformAdmin: params.ActorPlatformAdmin}
+		if refusal := domain.DecideOrgRoleChange(actor.Authority(), current, params.Role, lock.otherActiveOwners); refusal != nil {
 			return refusal
 		}
 		if current == params.Role {
@@ -366,7 +389,7 @@ func (r *UIRepo) ChangeOrgMemberRoleTx(ctx context.Context, params uiports.Chang
 		}
 		uid := params.ActorUserID
 		oid := params.OrgID
-		if err := r.insertInvitationAuditLog(txCtx, params.Now, &uid, "membership.role", "organization", &oid, organizationRoleDetails{Login: params.TargetLogin, PreviousRole: string(current), Role: string(params.Role)}); err != nil {
+		if err := r.insertInvitationAuditLog(txCtx, params.Now, &uid, domain.AuditActionMembershipRoleChange, "organization", &oid, organizationRoleDetails{Login: params.TargetLogin, PreviousRole: string(current), Role: string(params.Role)}); err != nil {
 			return fmt.Errorf("audit membership.role: %w", err)
 		}
 		return nil
@@ -520,4 +543,12 @@ func (r *UIRepo) announceSingleWithdrawalTx(ctx context.Context, now time.Time, 
 		return fmt.Errorf("update thread %d activity: %w", p.threadID, err)
 	}
 	return nil
+}
+
+func (r *UIRepo) teamOrganizationID(ctx context.Context, teamID int64) (int64, error) {
+	var orgID int64
+	if err := r.q(ctx).QueryRow(ctx, `SELECT organization_id FROM teams WHERE id = $1`, teamID).Scan(&orgID); err != nil {
+		return 0, fmt.Errorf("load organization of team %d: %w", teamID, err)
+	}
+	return orgID, nil
 }

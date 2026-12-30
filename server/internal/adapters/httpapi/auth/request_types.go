@@ -1,6 +1,10 @@
 package auth
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	"odea/server/internal/domain"
+)
 
 // The request bodies of this package: openapi.v3.yaml is written from them.
 
@@ -26,6 +30,23 @@ type accountProfileBody struct {
 	DisplayName *string  `json:"display_name" api:"max=100"`
 	Email       *string  `json:"email" api:"max=254"`
 	CurrentCode *string  `json:"current_code" api:"max=160"`
+}
+
+type accountStateBody struct {
+	_       struct{}               `api:"name=AccountStateBody"`
+	State   domain.OrgAccountState `json:"state" api:"required,enum=active|suspended"`
+	Confirm bool                   `json:"confirm"`
+}
+
+type accessLinkCreateBody struct {
+	_           struct{} `api:"name=AccessLinkCreateBody"`
+	CurrentCode string   `json:"current_code" api:"required,max=160"`
+}
+
+type accessLinkBody struct {
+	_       struct{} `api:"name=AccessLinkBody"`
+	Token   string   `json:"token" api:"required,max=128"`
+	NewCode string   `json:"new_code" api:"required,max=160"`
 }
 
 type loginBody struct {
