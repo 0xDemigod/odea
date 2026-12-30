@@ -30,7 +30,7 @@ func legacyUIOverviewSessionsSQL() string {
 			       sm.context_used, sm.context_max, sm.nature, sm.metric_state, sm.metric_reason, sm.measured_at, sm.measured_for,
 			       s.relaunch_of, m.name, s.tool_account_id, COALESCE(ta.provider, ''), COALESCE(ta.label, ''),
 			       FALSE, NULL::timestamptz, NULL::text, NULL::text, NULL::text, 0::bigint, '',
-			       COALESCE(ta.type, ''), 0::bigint, 0::bigint
+			       COALESCE(ta.type, ''), COALESCE(s.prompt_cache_ttl, ''), 0::bigint, 0::bigint
 			FROM sessions s
 			JOIN agents a ON a.id = s.agent_id
 			JOIN machines m ON m.id = a.machine_id
@@ -260,6 +260,7 @@ func TestUIOverviewSessionsBundleParityAndQueryCount(t *testing.T) {
 	spawnAct := one(`INSERT INTO actions (type, target_session_id, requester_kind, requester_session_id, requester_handle, depth, state, parameters, requested_at)
 	                 VALUES ('odea/host.session.spawn', $1, 'agent', $2, 'claude@b-box', 1, 'done', '{"level":"expert","rank":40}'::jsonb, $3) RETURNING id`, head, launcher, now)
 	exec(`UPDATE sessions SET spawn_action_id = $2 WHERE id = $1`, head, spawnAct)
+	exec(`UPDATE sessions SET prompt_cache_ttl = '5m' WHERE id = $1`, head)
 
 	hib := one(`INSERT INTO sessions (agent_id, code, adapter, wake_mode, started_at, ended_at, end_reason, last_seen_at) VALUES ($1, 'hib01', 'claude-code', 'push', $2, $2, 'hibernated', $2) RETURNING id`, myAgent, old)
 	exec(`INSERT INTO handoffs (session_id, agent_id, state, requester_kind, requester_handle, owner_user_id, handoff_note, reason, requested_at, deposited_at, trigger_kind) VALUES ($1, $2, 'hibernated', 'operator', 'bundle@odea', $3, 'paused', 'idle', $4, $4, 'hibernate')`, hib, myAgent, me, old)

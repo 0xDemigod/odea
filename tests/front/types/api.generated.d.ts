@@ -2624,6 +2624,7 @@ export interface Apiv3OverviewToolAccount {
   effective_billing_tier: Apiv3BillingTier;
   billing_tier_override_at: string | null;
   preferred_tool: string | null;
+  prompt_cache_ttl: Apiv3PromptCacheChoice | null;
   created_at: string;
   plan: string | null;
   manual_only: boolean;
@@ -3504,6 +3505,7 @@ export interface Apiv3Session {
 export interface Apiv3SessionCacheLifetime {
   origin: Apiv3CacheLifetimeOrigin;
   lifetime?: Apiv3CacheLifetime;
+  requested?: Apiv3CacheLifetime;
 }
 
 /** Go: odea/shared/apiv3.SessionCapabilitiesResponse */
@@ -8221,6 +8223,7 @@ export interface OrchestrationToolAccountViewJSON {
   effective_billing_tier: Apiv3BillingTier;
   billing_tier_override_at: string | null;
   preferred_tool: string | null;
+  prompt_cache_ttl: Apiv3PromptCacheChoice | null;
   key: string;
   manual_only: boolean;
   suspended: boolean;
@@ -10762,6 +10765,7 @@ export interface UiQuotaAccountItem {
   effective_billing_tier: Apiv3BillingTier;
   billing_tier_override_at: string | null;
   preferred_tool: string | null;
+  prompt_cache_ttl: Apiv3PromptCacheChoice | null;
   key: string;
   plan: string | null;
   manual_only: boolean;
@@ -11075,6 +11079,12 @@ export interface UiSetManualOnlyResponse {
 export interface UiSetPreferredToolResponse {
   account_id: number;
   preferred_tool: string | null;
+}
+
+/** Go: odea/server/internal/adapters/httpapi/ui.setPromptCacheTTLResponse */
+export interface UiSetPromptCacheTTLResponse {
+  account_id: number;
+  prompt_cache_ttl: Apiv3PromptCacheChoice | null;
 }
 
 /** Go: odea/server/internal/adapters/httpapi/ui.SetSessionEffortResponse */
@@ -11858,6 +11868,7 @@ export interface Routes {
   'POST /api/v3/ui/tool-accounts/{account_id}/manual-only': UiSetManualOnlyResponse;
   'POST /api/v3/ui/tool-accounts/{account_id}/marks': UiToolAccountMarksResponse;
   'POST /api/v3/ui/tool-accounts/{account_id}/preferred-tool': UiSetPreferredToolResponse;
+  'POST /api/v3/ui/tool-accounts/{account_id}/prompt-cache-ttl': UiSetPromptCacheTTLResponse;
   'POST /api/v3/ui/tool-accounts/{account_id}/suspended': UiSetSuspendedResponse;
   'PUT /api/v3/connector/activity': Apiv3ConnectorActivityResponse;
   'PUT /api/v3/connector/choices': OrchestrationConnectorChoicesResponseJSON;
