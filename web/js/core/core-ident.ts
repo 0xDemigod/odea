@@ -65,7 +65,19 @@ export function clearTints(t: { slots?: Record<string, number> | null; colors?: 
 export function sessionStyle(code: string | null | undefined, repo: string | null | undefined): string {
   // Cast: a session without a code uses the fallback color keyed by null/undefined.
   const key = (code as string);
-  return `--sess:${tints.color(key, repo)};--sess-light:${lightTints.color(key, repo)}`;
+  const encodedRepo = hasRepo(repo) ? encodeURIComponent(repo).replace(/[()\u0027]/g, (char) => '%' + char.charCodeAt(0).toString(16).toUpperCase()) : '';
+  const origin = encodedRepo && code ? `;--sess-of:${code} ${encodedRepo}` : '';
+  return `--sess:${tints.color(key, repo)};--sess-light:${lightTints.color(key, repo)}${origin}`;
+}
+
+export function repaintSessionTints(root: ParentNode = document) {
+  for (const el of root.querySelectorAll<HTMLElement>('[style*="--sess-of"]')) {
+    const [code, repo] = el.style.getPropertyValue('--sess-of').trim().split(' ');
+    if (!code || !repo) continue;
+    const decodedRepo = decodeURIComponent(repo);
+    el.style.setProperty('--sess', tints.color(code, decodedRepo));
+    el.style.setProperty('--sess-light', lightTints.color(code, decodedRepo));
+  }
 }
 
 export function tag(text: string | null | undefined, cls?: string, titleText?: string | null): HTMLElement { return h('span', { class: `tag ${cls || ''}`, text, title: titleText }); }
