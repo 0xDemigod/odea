@@ -319,6 +319,8 @@ type Gateway struct {
 	Permissions string
 	ExpiresAt   time.Time
 	RevokedAt   *time.Time
+
+	IssuerSuspended bool
 }
 
 // Bounds of a personal code, counted in characters.
