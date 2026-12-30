@@ -191,7 +191,7 @@ test('subscriptions drawer renders manual link for same-provider accounts withou
       {
         id: 10, provider: 'google', provider_label: 'Google', label: 'Google (Antigravity)',
         billing_tier: 'paid', effective_billing_tier: 'paid', stable_identifier: true, local_to: null,
-        attached: [{ machine: 'nomade', set_by: 'louis', set_at: nowIso }],
+        attached: [{ machine: 'nomade', set_by: 'alice', set_at: nowIso }],
         machines: [{ machine: 'sentinel', tools: ['gemini'], state: 'confirmed' }, { machine: 'nomade', tools: ['gemini'], state: 'detected', attached: true }],
         quotas: [{ scope: 'gemini', window: 'week', utilization: 70, resets_at: '2026-12-27T09:00:23Z', measured_at: nowIso }],
         quota_readable: { state: 'yes' },
@@ -222,8 +222,10 @@ test('subscriptions drawer renders manual link for same-provider accounts withou
     return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({}) };
   });
 
+  const { chooseLanguage } = await import('../../../web/js/i18n/i18n.ts');
   try {
     setAppLanguage('en');
+    await chooseLanguage('en');
     const viewEl = new dom.FakeNode('div');
     viewEl.id = 'view-abonnements';
     dom.body.appendChild(viewEl);
@@ -255,6 +257,7 @@ test('subscriptions drawer renders manual link for same-provider accounts withou
     assert.equal(viewEl.querySelector('.sp-dup-banner'), null, 'banner disappears after merge reload');
     assert.equal(viewEl.querySelector('#sp-account-11'), null, 'merged duplicate card disappears after reload');
   } finally {
+    await chooseLanguage('fr');
     setAppLanguage('fr');
     dom.restore();
   }

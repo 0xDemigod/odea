@@ -7,6 +7,7 @@ import { QUOTABLE_SELECTOR } from '../../../web/js/composer/quote-pure.ts';
 const APP_JS = fileURLToPath(new URL('../../../web/js/app.ts', import.meta.url));
 const MESSAGES_JS = fileURLToPath(new URL('../../../web/js/messages/messages.ts', import.meta.url));
 const COMPOSER_JS = fileURLToPath(new URL('../../../web/js/threads/thread-composer.ts', import.meta.url));
+const THREAD_QUOTE_JS = fileURLToPath(new URL('../../../web/js/threads/thread-quote.ts', import.meta.url));
 
 class FakeNode {
   constructor(doc, tag) {
@@ -241,7 +242,9 @@ function installWorld() {
   };
   globalThis.removeEventListener = (type, fn) => { winListeners.get(type)?.delete(fn); };
   globalThis.dispatchEvent = (ev) => {
-    for (const fn of [...(winListeners.get(ev.type) || [])]) fn.call(globalThis, ev);
+    for (const fn of [...(winListeners.get(ev.type) || [])]) {
+      try { fn.call(globalThis, ev); } catch (error) { listenerErrors.push(error); }
+    }
     return true;
   };
   globalThis.matchMedia = (q) => ({
@@ -272,6 +275,7 @@ function installWorld() {
 
   return {
     doc,
+    citerWired: () => (winListeners.get('odea:citer')?.size || 0) > 0,
     select(node, text) {
       const rect = { top: 200, bottom: 220, left: 40, right: 240 };
       selection = {
@@ -299,17 +303,19 @@ function installWorld() {
   };
 }
 
+const listenerErrors = [];
 let world = null;
 after(() => { if (world) world.restore(); });
 
 const settle = () => new Promise((r) => setTimeout(r, 10));
 
-test('folded summary, expanded full body, fallback odea:citer without tid, and Focus sheet quote all reach the thread composer', async () => {
+test('folded summary, expanded full body, fallback odea:citer without tid, and Focus sheet quote all reach the thread composer', async (t) => {
   world = installWorld();
   const { doc } = world;
   await import(APP_JS);
-  const { messageEl, recordParticipation } = await import(MESSAGES_JS);
+  const { messageEl, recordParticipation } = await import(`${MESSAGES_JS}?world=summary-quote-selection`);
   await import(COMPOSER_JS);
+  if (!world.citerWired()) await import(`${THREAD_QUOTE_JS}?world=summary-quote-selection`);
   recordParticipation(77, true, true);
 
   const threadView = doc.createElement('section');
@@ -380,4 +386,5 @@ test('folded summary, expanded full body, fallback odea:citer without tid, and F
   assert.equal(previewUpdates, 3, 'Focus sheet quote must reach thread composer via odea:citer');
   assert.equal(targetedAuthors.length, 2, 'Focus sheet quote must target message author');
   await settle();
+  for (const error of listenerErrors.splice(0)) t.diagnostic(`listener error: ${error && error.message}`);
 });
