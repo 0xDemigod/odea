@@ -20,7 +20,7 @@ info:
     - `unread`, when it lists parts of an answer, names those that could not be read. This list of codes is open to additions: ignore a code you do not know.'
   x-odea-schema-version: 116
 x-odea-audit-summary:
-  canonical_operations: 348
+  canonical_operations: 349
   ui_mirror_pairs: 47
   decks_documents_parallel: 8
 servers:
@@ -5102,6 +5102,41 @@ paths:
                 maxLength: 10
               - type: 'null'
             title: Display
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Apiv3AttachmentUploadResponse'
+        4XX:
+          description: Domain or validation refusal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v3/threads/{thread_id}/attachments/shared:
+    post:
+      operationId: post_threads_thread_id_attachments_shared
+      summary: Create or trigger threads/<thread_id>/attachments/shared
+      tags:
+        - agents
+      security:
+        - MachineToken: []
+          SessionHeader: []
+      parameters:
+        - name: thread_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Thread Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttachmentShareBody'
       responses:
         '201':
           description: Successful response
@@ -17867,6 +17902,22 @@ components:
       name: X-Odea-Gateway
       description: Time-limited guest gateway access token.
   schemas:
+    AttachmentShareBody:
+      properties:
+        attachment_id:
+          type: integer
+          minimum: 1.0
+          title: Attachment Id
+        source_thread_id:
+          type: integer
+          minimum: 1.0
+          title: Source Thread Id
+      additionalProperties: false
+      type: object
+      required:
+        - attachment_id
+        - source_thread_id
+      title: AttachmentShareBody
     ErrorResponse:
       type: object
       required:
