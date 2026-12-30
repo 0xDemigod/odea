@@ -9,6 +9,7 @@ import (
 
 	"odea/server/internal/domain"
 	uiports "odea/server/internal/ports/ui"
+	"odea/shared/apiv3"
 )
 
 var _ uiports.UIForYouSectionsRepository = (*UIRepo)(nil)
@@ -24,7 +25,9 @@ func (r *UIRepo) ListForYouSections(ctx context.Context, userID int64, joinSince
 			FactorChanges:   make([]uiports.UIForYouFactorChangeRow, 0),
 		},
 	}
-	rows, err := r.q(ctx).Query(ctx, forYouSectionsQuery(), userID, joinSince, now)
+	out.Extras = &uiports.UIForYouSectionExtras{}
+	rows, err := r.q(ctx).Query(ctx, forYouSectionsQuery(), userID, joinSince, now,
+		domain.ActionTypePermissionWait, string(apiv3.LaunchConsentRequired), apiv3.ActionLaunchConsentGive)
 	if err != nil {
 		return out, fmt.Errorf("list for-you sections: %w", err)
 	}
@@ -139,8 +142,46 @@ func (u *UIRepo) appendForYouSectionRow(rows pgx.Rows, out *uiports.UIForYouSect
 			SessionCode: r.s6, SessionRole: r.s7, Handle: derefText(r.s8), AgentType: derefText(r.s9),
 			Repo: r.s10, Machine: r.s11,
 		})
+	case "wait_card":
+		u.appendForYouWaitCard(&r, out.Extras)
+	case "consent_installation":
+		out.Extras.Consent.Installations = append(out.Extras.Consent.Installations, consentInstallationOf(&r, r.opt1))
+	case "consent_action":
+		u.appendForYouConsentAction(&r, out.Extras)
+	case "consent_choice":
+		out.Extras.Consent.Choices = append(out.Extras.Consent.Choices, uiports.LaunchInventoryChoice{
+			MachineID: r.ref1, Kind: r.s1, Key: r.s2, State: r.s3,
+		})
+	case "repo_color":
+		out.Extras.RepoColors = append(out.Extras.RepoColors, uiports.UIRepoColorSlot{Repo: r.s1, Slot: r.intVal, Color: r.s7})
 	}
 	return nil
+}
+
+func (u *UIRepo) appendForYouWaitCard(row *forYouSectionScanRow, extras *uiports.UIForYouSectionExtras) {
+	if extras.WaitCardsErr != nil {
+		return
+	}
+	card := uiports.PermissionWaitCard{
+		ID: row.id, SessionID: row.ref1, Key: row.s1, Tool: row.s2, Handle: row.s3, AgentType: row.s4,
+		Repo: row.s5, Machine: row.s6, SessionCode: row.s10, SessionRole: row.s11, RequestedAt: derefTime(row.ts),
+	}
+	if err := u.openPermissionWaitCard(&card, row.ref2, row.tk2, row.j1); err != nil {
+		extras.WaitCardsErr = err
+		return
+	}
+	extras.WaitCards = append(extras.WaitCards, card)
+}
+
+func (u *UIRepo) appendForYouConsentAction(row *forYouSectionScanRow, extras *uiports.UIForYouSectionExtras) {
+	result, err := u.crypto.openActionJSON(row.ref2, "result", row.tk2, row.j1)
+	if err != nil {
+		extras.ConsentErr = fmt.Errorf("open consent action %d result: %w", row.id, err)
+		return
+	}
+	extras.Consent.Actions = append(extras.Consent.Actions, uiports.ConsentActionRow{
+		InstallationID: row.ref1, ActionID: row.id, State: row.s1, FinishedAt: row.ts, Result: result,
+	})
 }
 
 func derefTime(t *time.Time) time.Time {
@@ -150,35 +191,12 @@ func derefTime(t *time.Time) time.Time {
 	return *t
 }
 
-// ListForYouHandoffMeta returns requester and session metadata keyed by handoff ID.
-func (r *UIRepo) ListForYouHandoffMeta(ctx context.Context, handoffIDs []int64) (map[int64]uiports.UIForYouHandoffMetaRow, error) {
-	meta := make(map[int64]uiports.UIForYouHandoffMetaRow)
-	if len(handoffIDs) == 0 {
-		return meta, nil
-	}
-	rows, err := r.q(ctx).Query(ctx, `
-		SELECT h.id,
-		       COALESCE(NULLIF(h.requester_name, ''), h.requester_handle, ''),
-		       COALESCE(NULLIF(ps.role, ''), ps.code, ''),
-		       h.successor_session_id,
-		       COALESCE(ss.code, ''),
-		       COALESCE(NULLIF(ss.role, ''), ss.code, ''),
-		       h.done_at, h.abandoned_at
-		FROM handoffs h
-		LEFT JOIN sessions ps ON ps.id = h.session_id
-		LEFT JOIN sessions ss ON ss.id = h.successor_session_id
-		WHERE h.id = ANY($1::bigint[])
-	`, handoffIDs)
-	if err != nil {
-		return nil, fmt.Errorf("list for-you handoff meta: %w", err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id int64
-		var m uiports.UIForYouHandoffMetaRow
-		if rows.Scan(&id, &m.Requester, &m.PrevName, &m.SuccID, &m.SuccCode, &m.SuccName, &m.DoneAt, &m.AbandonedAt) == nil {
-			meta[id] = m
-		}
-	}
-	return meta, nil
+func consentInstallationOf(row *forYouSectionScanRow, account *int64) uiports.ConsentInstallationRow {
+	inst := uiports.ConsentInstallationRow{LastActivityAt: row.ts2}
+	inst.Installation.MachineID, inst.Installation.MachineName = row.ref1, row.s1
+	inst.Installation.ID, inst.Installation.Tool = row.id, row.s2
+	inst.Installation.ToolAccountID, inst.Installation.Capabilities = account, row.j1
+	inst.Installation.LaunchConsent = launchConsentFromColumns(row.s7, row.s8)
+	inst.Installation.MeasuredAt = row.ts
+	return inst
 }
