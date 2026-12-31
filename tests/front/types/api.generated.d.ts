@@ -4660,6 +4660,7 @@ export interface Apiv3UsageLineageStep {
   ended_at: string | null;
   handoff_cause: Apiv3UsageHandoffCause | null;
   handoff_duration_s: number | null;
+  relay?: number;
 }
 
 /** Go: odea/shared/apiv3.UsageMeasureMedians */
@@ -6882,6 +6883,7 @@ export interface DomainHandoffDetail {
   reason?: string;
   reasoning?: string;
   reasoning_set?: boolean;
+  relay?: number;
   requested_by?: string;
   requester?: string;
   stage?: string;
