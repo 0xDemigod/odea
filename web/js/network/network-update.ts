@@ -19,6 +19,8 @@ import { rendered } from './network-renders.ts';
 import { resumeElectrons } from './network-electrons.ts';
 import { sessionTag } from './network-tags.ts';
 import { forgetLayout, liftSessions, setG5 } from './network-g5.ts';
+import { onPlanSettled, planSearchPending } from './network-circuit-plan.ts';
+import { hostHiddenDuringSearch, markFramingDue, takeFramingDue } from './network-g5-defer-pure.ts';
 import { g5ActivitySig } from './network-panel-diff-pure.ts';
 import { sessionWorks } from './network-session-state.ts';
 import { markThen } from './network-city-places-pure.ts';
@@ -37,6 +39,22 @@ import type { SceneSession } from './network-facts.ts';
 const g = graph as unknown as RebuildGraph;
 
 let lastG5ActivitySig = '';
+
+onPlanSettled(() => {
+  if (current !== 'reseau' || !rendered().circuit || replayCut() !== null) return;
+  withRedrawCause('live_overview', () => setG5());
+  if (!planSearchPending() || g.g5) revealReturnVeil();
+  const due = takeFramingDue(g.deferFrame, !!g.userMoved);
+  g.deferFrame = undefined;
+  if (due) {
+    g.cadrageProvisoire = false;
+    withRedrawCause('filter_or_period', () => frameView(true, 400));
+  } else if (!g.framed && !g.dragging && g.nodes.size) {
+    clearTimeout(g.fitT);
+    frameView(false, 0);
+    g.cadrageProvisoire = true;
+  }
+});
 
 function currentG5ActivitySig() {
   if (!g.G) return '';
@@ -91,7 +109,10 @@ function layOutNextTask(rawOv: NetworkOverview): boolean {
 }
 
 function drawPrepared(scene: Scene, rawOv: NetworkOverview) {
-  if (graph.host) graph.host.style.visibility = '';
+  if (!hostHiddenDuringSearch(planSearchPending(), !!graph.g5)) {
+    if (graph.host) graph.host.style.visibility = '';
+    if (graph.labelLayer) graph.labelLayer.style.visibility = '';
+  }
   if (g.G !== scene || current !== 'reseau' || sceneHidden()) return;
   if (!document.hidden) { scene.resumeAnimation(); graph.boucle?.reveiller(); }
   updateGraph(rawOv);
@@ -150,9 +171,16 @@ export function updateGraph(rawOv: NetworkOverview) {
     if (applyReset || contextChanged) withRedrawCause('filter_or_period', () => setG5());
     else setG5();
   }
+  if (applyReset && planSearchPending()) g.deferReset = true;
   redress(); // Redress in place instead of G.refresh() to avoid frame-wide opacity flicker.
-  if (contextChanged && !g.dragging && g.nodes.size) withRedrawCause('filter_or_period', () => frameView(true, 400));
-  else if (rendered().g5 && !g.framed && !g.dragging && g.nodes.size) {
+  const layoutReady = !!g.g5 || !planSearchPending();
+  if (contextChanged && !g.dragging && g.nodes.size && layoutReady) {
+    if (planSearchPending()) g.deferFrame = markFramingDue(!!g.userMoved);
+    else {
+      g.deferFrame = undefined;
+      withRedrawCause('filter_or_period', () => frameView(true, 400));
+    }
+  } else if (rendered().g5 && !g.framed && !g.dragging && g.nodes.size && layoutReady) {
     clearTimeout(g.fitT);
     frameView(false, 0);
     g.cadrageProvisoire = true;
@@ -160,7 +188,7 @@ export function updateGraph(rawOv: NetworkOverview) {
   if (fadeAgain) highlight(g.hlNode);
   resumeElectrons();
   g.stepFrom = replayCut() === null ? null : rawOv;
-  revealReturnVeil();
+  if (!planSearchPending() || g.g5) revealReturnVeil();
 }
 
 function steppable(rawOv: NetworkOverview): boolean {
