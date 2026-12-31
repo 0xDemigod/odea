@@ -53165,6 +53165,7 @@ components:
         - ended_at
         - hibernated_at
         - session_code
+        - session_id
         - started_at
         - succession
         - successor_code
@@ -53186,6 +53187,8 @@ components:
             - 'null'
         session_code:
           type: string
+        session_id:
+          type: integer
         started_at:
           type: string
         succession:
@@ -53200,6 +53203,8 @@ components:
           type:
             - string
             - 'null'
+        successor_session_id:
+          type: integer
         woken_at:
           type:
             - string
@@ -53234,6 +53239,8 @@ components:
             - 'null'
         author_human:
           type: boolean
+        author_session_id:
+          type: integer
         id:
           type: integer
         reader_codes:
@@ -53243,6 +53250,10 @@ components:
             - 'null'
           items:
             type: string
+        reader_session_ids:
+          type: array
+          items:
+            type: integer
         thread_id:
           type: integer
     UiHistorySessionContext:
@@ -53255,6 +53266,8 @@ components:
       properties:
         session_code:
           type: string
+        session_id:
+          type: integer
         slots:
           type:
             - array
@@ -54649,6 +54662,8 @@ components:
             - 'null'
         author_name:
           type: string
+        author_session_id:
+          type: integer
         created_at:
           type: string
         excerpt:
@@ -54975,6 +54990,10 @@ components:
           type:
             - integer
             - 'null'
+        handoff_session_ids:
+          type: array
+          items:
+            type: integer
         hibernated:
           type: boolean
         hibernated_at:
@@ -54997,6 +55016,8 @@ components:
           type:
             - string
             - 'null'
+        launcher_session_id:
+          type: integer
         level:
           type:
             - string
@@ -55018,6 +55039,8 @@ components:
           type:
             - string
             - 'null'
+        live_launcher_session_id:
+          type: integer
         machine:
           type: string
         messages:
@@ -55071,6 +55094,8 @@ components:
           type:
             - string
             - 'null'
+        spawn_parent_session_id:
+          type: integer
         started_at:
           type: string
         state:
@@ -55413,6 +55438,10 @@ components:
             $ref: '#/components/schemas/UiOverviewLast3'
         last_activity_at:
           type: string
+        member_session_ids:
+          type: array
+          items:
+            type: integer
         members:
           type:
             - array
@@ -55528,6 +55557,8 @@ components:
             - 'null'
           items:
             type: integer
+        session_id:
+          type: integer
     UiOverviewThreadSharing:
       description: overviewThreadSharing is the `sharing` block of a team thread (null otherwise).
       type: object
@@ -57156,6 +57187,8 @@ components:
           type: string
         session_code:
           type: string
+        session_id:
+          type: integer
         thread_id:
           type: integer
         upto:
@@ -57203,6 +57236,8 @@ components:
           type:
             - string
             - 'null'
+        session_id:
+          type: integer
         thread_id:
           type: integer
     UiRecentResponse:
