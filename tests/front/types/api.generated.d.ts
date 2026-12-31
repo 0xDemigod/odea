@@ -8013,6 +8013,18 @@ export interface FunctionalEndpointStat {
   top_refusals: RefusalCount[] | null;
 }
 
+/** Go: odea/server/internal/adapters/httpapi/handoff.listUIHandoffsResponseJSON */
+export interface HandoffListUIHandoffsResponseJSON {
+  handoffs: Apiv3Handoff[] | null;
+  items: Apiv3Handoff[] | null;
+}
+
+/** Go: odea/server/internal/adapters/httpapi/handoff.markHandoffSeenResponseJSON */
+export interface HandoffMarkHandoffSeenResponseJSON {
+  handoff: Apiv3Handoff;
+  seen: boolean;
+}
+
 /** Go: odea/server/internal/adapters/httpapi/incidents.acceptedJSON */
 export interface IncidentsAcceptedJSON {
   accepted: number;
@@ -8573,22 +8585,10 @@ export interface OrchestrationLevelsPanelSlotJSON {
   source: DomainLevelSlotSource;
 }
 
-/** Go: odea/server/internal/adapters/httpapi/orchestration.listUIHandoffsResponseJSON */
-export interface OrchestrationListUIHandoffsResponseJSON {
-  handoffs: Apiv3Handoff[] | null;
-  items: Apiv3Handoff[] | null;
-}
-
 /** Go: odea/server/internal/adapters/httpapi/orchestration.listUIToolAccountsResponseJSON */
 export interface OrchestrationListUIToolAccountsResponseJSON {
   tool_accounts: OrchestrationToolAccountViewJSON[] | null;
   items: OrchestrationToolAccountViewJSON[] | null;
-}
-
-/** Go: odea/server/internal/adapters/httpapi/orchestration.markHandoffSeenResponseJSON */
-export interface OrchestrationMarkHandoffSeenResponseJSON {
-  handoff: Apiv3Handoff;
-  seen: boolean;
 }
 
 /** Go: odea/server/internal/adapters/httpapi/orchestration.modelSelectionCandidateJSON */
@@ -12139,7 +12139,7 @@ export interface Routes {
   'GET /api/v3/ui/for-you/history': UiForYouHistoryPayloadJSON;
   'GET /api/v3/ui/forge-aliases': UiForgeAliasesResponse;
   'GET /api/v3/ui/gateways': ContentManagedGatewayListResponse;
-  'GET /api/v3/ui/handoffs': OrchestrationListUIHandoffsResponseJSON;
+  'GET /api/v3/ui/handoffs': HandoffListUIHandoffsResponseJSON;
   'GET /api/v3/ui/handoffs/{handoff_id}/handoff-note': UiHandoffNoteResponse;
   'GET /api/v3/ui/incidents': IncidentsListJSON;
   'GET /api/v3/ui/launch': UiLaunchOffersResponseJSON;
@@ -12174,7 +12174,7 @@ export interface Routes {
   'GET /api/v3/ui/session': UiSessionResponse;
   'GET /api/v3/ui/session-termination-requests': Apiv3SessionTerminationRequestList;
   'GET /api/v3/ui/sessions': SessionUiSessionsListResponse;
-  'GET /api/v3/ui/sessions/handoffs': OrchestrationListUIHandoffsResponseJSON;
+  'GET /api/v3/ui/sessions/handoffs': HandoffListUIHandoffsResponseJSON;
   'GET /api/v3/ui/settings/auto-handoff': AutoHandoffSettingsResponse | null;
   'GET /api/v3/ui/silent-sessions': UiSilentSessionsResponse;
   'GET /api/v3/ui/spaces': SpacesListJSON;
@@ -12377,7 +12377,7 @@ export interface Routes {
   'POST /api/v3/ui/forge-aliases': UiForgeAliasItem;
   'POST /api/v3/ui/gateway-proposals/{id}/approve': ContentApproveGatewayProposalResponse;
   'POST /api/v3/ui/gateway-proposals/{id}/reject': ContentRejectGatewayProposalResponse;
-  'POST /api/v3/ui/handoffs/{handoff_id}/seen': OrchestrationMarkHandoffSeenResponseJSON;
+  'POST /api/v3/ui/handoffs/{handoff_id}/seen': HandoffMarkHandoffSeenResponseJSON;
   'POST /api/v3/ui/installations': UiInstallationCodeResponse;
   'POST /api/v3/ui/invitations/accept': UiInvitationAcceptJSON;
   'POST /api/v3/ui/invitations/preview': UiInvitationPreviewJSON;
