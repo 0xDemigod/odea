@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import {
-  entrustStops, keyProblem, keySectionId, keyView, machineChoice, newSubscriptionProblem,
+  entrustMachines, entrustProgress, entrustStops, keyProblem, keySectionId, keyView, machineChoice, newSubscriptionProblem,
 } from '../../../web/js/subscriptions/managed-key-pure.ts';
 import { machineAccessRows } from '../../../web/js/subscriptions/machine-access-pure.ts';
+import { ACCESS_FACTS, mergeQuotaTelemetry } from '../../../web/js/subscriptions/subscriptions-view-pure.ts';
 import { shownAccounts } from '../../../web/js/machines/machines-pure.ts';
 import { isUnmeasuredConnected } from '../../../web/js/plans/account-quota-pure.ts';
 import { apiKeyProviders, hydrateCatalog, resetCatalog, toolDisplayName } from '../../../web/js/core/tools.ts';
@@ -52,6 +53,33 @@ test('the entrust section is redrawn when the tools it would stop change', () =>
   const before = keySectionId({ ...base, entrust_stops_tools: [] }, 'en');
   assert.notEqual(before, keySectionId({ ...base, entrust_stops_tools: ['opencode'] }, 'en'));
   assert.equal(before, keySectionId({ ...base, entrust_stops_tools: [] }, 'en'));
+});
+
+test('the machines that can send the key are offered, and redraw the section', () => {
+  const base = managed('unverified', { credential_custody: 'external_tool' });
+  assert.deepEqual(entrustMachines(base), []);
+  assert.deepEqual(entrustMachines({ ...base, entrust_from_machines: ['box'] }), ['box']);
+  assert.notEqual(keySectionId(base, 'en'), keySectionId({ ...base, entrust_from_machines: ['box'] }, 'en'));
+  assert.match(tp('abonnements.key_use_found', { machine: 'box' }), /box/);
+});
+
+test('the subscription says what became of the request, with its reason', () => {
+  const of = (state, failure = null) => ({
+    ...managed('unverified', { credential_custody: 'external_tool' }), key_entrustment: { state, failure, machine: 'box' },
+  });
+  for (const lang of ['en', 'fr']) {
+    setAppLanguage(lang);
+    assert.deepEqual([entrustProgress(of('pending')).underWay, entrustProgress(of('approved')).underWay], [true, true]);
+    assert.equal(entrustProgress(of('expired')).underWay, false);
+    for (const failure of ['fingerprint_mismatch', 'key_unreadable', 'insecure_address', 'subscription_changed', 'connector_failed']) {
+      const { text } = entrustProgress(of('failed', failure));
+      assert.match(text, /box/);
+      assert.ok(text.includes(tp(`abonnements.key_found_${failure}`)), failure);
+      assert.ok(!text.includes('abonnements.'), failure);
+    }
+    assert.equal(entrustProgress(of('refused')), null);
+  }
+  assert.notEqual(keySectionId(of('approved'), 'en'), keySectionId(of('failed', 'insecure_address'), 'en'));
 });
 
 test('a login, a local or a keyless account has no key to entrust', () => {
@@ -107,4 +135,14 @@ test('only the providers of the catalog that take a key are offered', () => {
     cursor: { display_name: 'Cursor', access_modes: ['login'] },
   } });
   assert.deepEqual(apiKeyProviders().map((p) => p.name), ['Alpha', 'Zeta']);
+});
+
+test('every access fact the quotas read gives reaches the account on screen', () => {
+  const facts = Object.keys(ACCESS_FACTS);
+  for (const name of ['entrust_stops_tools', 'entrust_from_machines', 'key_entrustment']) assert.ok(facts.includes(name), name);
+  const [merged] = mergeQuotaTelemetry(
+    [{ id: 7, provider: 'mistral' }],
+    [{ id: 7, provider: 'mistral', ...Object.fromEntries(facts.map((name) => [name, `fact:${name}`])) }],
+  );
+  assert.deepEqual(facts.filter((name) => merged[name] !== `fact:${name}`), []);
 });

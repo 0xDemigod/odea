@@ -18,6 +18,8 @@ export type AccessAccount = {
   quota_readable?: {code?: string|null}|null;
   machines?: Array<{error_code?: string|null}>|null;
   entrust_stops_tools?: string[]|null;
+  entrust_from_machines?: string[]|null;
+  key_entrustment?: {state: string, failure: string|null, machine: string}|null;
 };
 
 export type AccessRow = {

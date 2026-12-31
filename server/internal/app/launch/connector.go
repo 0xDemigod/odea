@@ -1,6 +1,7 @@
 package launch
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -199,6 +200,13 @@ func (s *Service) ReportActionResult(ctx context.Context, actor domain.Actor, ac
 			return domain.Action{}, err
 		}
 	}
+	if existing.Type == apiv3.ActionAccountCredentialEntrust {
+		state, payload, rawResult, err = s.settleKeyEntrust(ctx, existing, state, payload)
+		if err != nil {
+			return domain.Action{}, err
+		}
+		in = ActionResultInput{State: state}
+	}
 	targetMachineID, err := s.reportedMachineID(ctx, actor, existing)
 	if err != nil {
 		return domain.Action{}, err
@@ -290,6 +298,17 @@ func buildActionResultPayload(in ActionResultInput) (toolaccounts.ActionResultPa
 type postedActionFailure struct {
 	threadID int64
 	msgID    int64
+	event    string
+}
+
+func (s *Service) settleKeyEntrust(ctx context.Context, action domain.Action, state string, payload toolaccounts.ActionResultPayload) (string, toolaccounts.ActionResultPayload, []byte, error) {
+	var raw []byte
+	err := s.tx.WithinTx(ctx, func(txCtx context.Context) error {
+		var txErr error
+		state, payload, raw, txErr = s.accounts.SettleKeyEntrustResult(txCtx, action, state, payload)
+		return txErr
+	})
+	return state, payload, raw, err
 }
 
 func (s *Service) completeActionResultTx(ctx context.Context, actor domain.Actor, existing domain.Action, state string, rawResult []byte, in ActionResultInput, payload toolaccounts.ActionResultPayload, now time.Time) (domain.Action, []postedActionFailure, *domain.Action, error) {
@@ -307,6 +326,10 @@ func (s *Service) completeActionResultTx(ctx context.Context, actor domain.Actor
 			return txErr
 		}
 		postedFailures, txErr = s.postSpawnFailureMessagesInTx(txCtx, updated, in, payload, now)
+		if txErr != nil {
+			return txErr
+		}
+		postedFailures, txErr = s.applyKeyEntrustInTx(txCtx, updated, payload, postedFailures)
 		return txErr
 	})
 	if err != nil {
@@ -341,6 +364,14 @@ func (s *Service) completeActionResultInTx(txCtx context.Context, existing domai
 		return domain.Action{}, txErr
 	}
 	return updated, nil
+}
+
+func (s *Service) applyKeyEntrustInTx(txCtx context.Context, updated domain.Action, payload toolaccounts.ActionResultPayload, posted []postedActionFailure) ([]postedActionFailure, error) {
+	threadID, messageID, err := s.accounts.ApplyKeyEntrustInTx(txCtx, updated, payload)
+	if err != nil || messageID == 0 {
+		return posted, err
+	}
+	return append(posted, postedActionFailure{threadID: threadID, msgID: messageID, event: "key_entrustment"}), nil
 }
 
 func (s *Service) applyConfirmedSessionEffortInTx(txCtx context.Context, updated domain.Action, now time.Time) error {
@@ -401,7 +432,7 @@ func (s *Service) publishPostedActionFailures(ctx context.Context, updated domai
 			ThreadID:  pf.threadID,
 			MessageID: pf.msgID,
 			ActionID:  updated.ID,
-			Event:     "launch_failed",
+			Event:     cmp.Or(pf.event, "launch_failed"),
 			State:     updated.State,
 		}
 		if s.messaging != nil {
