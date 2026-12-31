@@ -22953,6 +22953,11 @@ components:
             - type: string
             - type: 'null'
           title: Comment
+        expect_hibernated:
+          items:
+            type: integer
+          type: array
+          title: Expect Hibernated
       additionalProperties: false
       type: object
       required:
@@ -22965,6 +22970,9 @@ components:
             - type: string
             - type: 'null'
           title: Comment
+        expect_hibernated:
+          type: boolean
+          title: Expect Hibernated
       additionalProperties: false
       type: object
       title: UiTerminateBody
