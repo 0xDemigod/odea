@@ -1671,7 +1671,7 @@ export interface Apiv3ExternalMark {
 }
 
 /** Go: odea/shared/apiv3.ForYouHistoryKind */
-export type Apiv3ForYouHistoryKind = 'agent_invite' | 'deck' | 'enrollment' | 'gateway_proposal' | 'join_request' | 'key_entrustment' | 'launch_consent' | 'permission' | 'project_alert';
+export type Apiv3ForYouHistoryKind = 'agent_invite' | 'deck' | 'enrollment' | 'gateway_proposal' | 'join_request' | 'launch_consent' | 'permission' | 'project_alert' | 'subscription_request';
 
 /** Go: odea/shared/apiv3.ForYouHistoryOutcome */
 export type Apiv3ForYouHistoryOutcome = 'answered' | 'answered_elsewhere' | 'approved' | 'denied' | 'expired' | 'failed' | 'kept' | 'restored' | 'seen' | 'superseded' | 'withdrawn';
@@ -3966,6 +3966,26 @@ export interface Apiv3SheetVersion {
 
 /** Go: odea/shared/apiv3.SubscriptionMode */
 export type Apiv3SubscriptionMode = 'auto' | 'manual' | 'suspended';
+
+/** Go: odea/shared/apiv3.SubscriptionRequest */
+export interface Apiv3SubscriptionRequest {
+  id: number;
+  tool_account_id: number;
+  setting: Apiv3SubscriptionSetting;
+  value_before: string;
+  value: string;
+  state: Apiv3CredentialEntrustmentState;
+  expires_at: string;
+}
+
+/** Go: odea/shared/apiv3.SubscriptionRequestRecorded */
+export interface Apiv3SubscriptionRequestRecorded {
+  request: Apiv3SubscriptionRequest;
+  created: boolean;
+}
+
+/** Go: odea/shared/apiv3.SubscriptionSetting */
+export type Apiv3SubscriptionSetting = 'entrust_key' | 'mode' | 'preferred_tool' | 'prompt_cache_ttl';
 
 /** Go: odea/shared/apiv3.TakeAnnouncementResponse */
 export interface Apiv3TakeAnnouncementResponse {
@@ -10088,6 +10108,7 @@ export interface UiForYouHistoryEntryJSON {
   repository_key?: string;
   requested_ip?: string;
   session_id?: number;
+  setting?: Apiv3SubscriptionSetting;
   sub_state?: string;
   summary?: string;
   thread_id?: number;
@@ -10095,6 +10116,8 @@ export interface UiForYouHistoryEntryJSON {
   title: string;
   tool?: string;
   user_code?: string;
+  value?: string;
+  value_before?: string;
 }
 
 /** Go: odea/server/internal/adapters/httpapi/ui.ForYouHistoryItemJSON */
@@ -10178,20 +10201,6 @@ export interface UiForYouJoinRequestJSON {
   who: string;
 }
 
-/** Go: odea/server/internal/adapters/httpapi/ui.ForYouKeyEntrustmentJSON */
-export interface UiForYouKeyEntrustmentJSON {
-  id: number;
-  state: Apiv3CredentialEntrustmentState;
-  label: string;
-  provider: string;
-  machine: string;
-  stops_tools: string[] | null;
-  requester: string;
-  thread_id: number | null;
-  requested_at: string;
-  expires_at: string;
-}
-
 /** Go: odea/server/internal/adapters/httpapi/ui.forYouLoginJSON */
 export interface UiForYouLoginJSON {
   at: string;
@@ -10225,7 +10234,6 @@ export interface UiForYouPayloadJSON {
   gateway_proposals: UiForYouGatewayProposalJSON[] | null;
   guide: DomainNewcomerGuide | null;
   join_requests: UiForYouJoinRequestJSON[] | null;
-  key_entrustments: UiForYouKeyEntrustmentJSON[] | null;
   launch_consents: Apiv3LaunchConsentCard[] | null;
   new_logins: UiForYouLoginJSON[] | null;
   pending_agent_invites: UiForYouAgentInviteJSON[] | null;
@@ -10236,6 +10244,7 @@ export interface UiForYouPayloadJSON {
   secret_approvals: UiForYouSecretApprovalJSON[] | null;
   session_ends: UiForYouSessionEndJSON[] | null;
   short_code: boolean;
+  subscription_requests: UiForYouSubscriptionRequestJSON[] | null;
   threads: UiForYouThreadJSON[] | null;
   tints?: Apiv3ThreadTints;
   unapproved_repositories: ForYouUnapprovedRepoJSON[] | null;
@@ -10321,6 +10330,25 @@ export interface UiForYouSessionRef {
   code: string;
   id: number;
   name: string;
+}
+
+/** Go: odea/server/internal/adapters/httpapi/ui.ForYouSubscriptionRequestJSON */
+export interface UiForYouSubscriptionRequestJSON {
+  id: number;
+  state: Apiv3CredentialEntrustmentState;
+  label: string;
+  provider: string;
+  machine: string;
+  stops_tools: string[] | null;
+  requester: string;
+  thread_id: number | null;
+  requested_at: string;
+  expires_at: string;
+  setting: Apiv3SubscriptionSetting;
+  value_before: string;
+  value: string;
+  why: string;
+  paid: boolean;
 }
 
 /** Go: odea/server/internal/adapters/httpapi/ui.forYouThreadJSON */
@@ -12529,6 +12557,7 @@ export interface Routes {
   'POST /api/v3/threads/{thread_id}/sessions': Apiv3LaunchResult;
   'POST /api/v3/threads/{thread_id}/wakeups': Apiv3CreateWakeupResponse;
   'POST /api/v3/tool-accounts/{account_id}/key-entrustments': Apiv3KeyEntrustmentRecorded;
+  'POST /api/v3/tool-accounts/{account_id}/setting-requests': Apiv3SubscriptionRequestRecorded;
   'POST /api/v3/ui/access-link': AuthAccessLinkAccountJSON;
   'POST /api/v3/ui/account/browsers/sign-out-others': AuthUiBrowserSignOutResponseJSON;
   'POST /api/v3/ui/account/code': AuthUiCodeChangeResponseJSON;
@@ -12551,8 +12580,6 @@ export interface Routes {
   'POST /api/v3/ui/join-requests/{request_id}/dismiss': UiJoinRequestDismissedJSON;
   'POST /api/v3/ui/join-requests/{request_id}/reject': UiJoinRequestRejectedJSON;
   'POST /api/v3/ui/key-entrustments': Apiv3KeyEntrustmentRecorded;
-  'POST /api/v3/ui/key-entrustments/{request_id}/approve': Apiv3KeyEntrustmentRecorded;
-  'POST /api/v3/ui/key-entrustments/{request_id}/refuse': Apiv3KeyEntrustmentRecorded;
   'POST /api/v3/ui/login': AuthUiLoginResponseJSON;
   'POST /api/v3/ui/login/passkey/options': AuthPasskeyLoginOptionsResponseJSON;
   'POST /api/v3/ui/login/passkey/verify': AuthPasskeyLoginResultJSON;
@@ -12612,6 +12639,8 @@ export interface Routes {
   'POST /api/v3/ui/sessions/{session_id}/terminate': Apiv3TerminateSessionResponse;
   'POST /api/v3/ui/setup': AuthUiSetupResponseJSON;
   'POST /api/v3/ui/spaces': SpaceJSON;
+  'POST /api/v3/ui/subscription-requests/{request_id}/approve': Apiv3SubscriptionRequestRecorded;
+  'POST /api/v3/ui/subscription-requests/{request_id}/refuse': Apiv3SubscriptionRequestRecorded;
   'POST /api/v3/ui/teams/{team_id}/members': UiTeamMemberAddedJSON;
   'POST /api/v3/ui/telemetry': UiTelemetryAcceptedResponse;
   'POST /api/v3/ui/telemetry/reset': UiTelemetrySnapshot;

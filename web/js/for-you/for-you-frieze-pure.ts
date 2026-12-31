@@ -1,5 +1,7 @@
 import { freeColor, nearGold, slotBase } from '../core/tints-pure.ts';
 import { tp } from '../i18n/i18n-pure.ts';
+import { toolDisplayName } from '../core/tools.ts';
+import { settingValueKey } from './for-you-subscription-request-pure.ts';
 import { levelOf, type Level } from './for-you-cadence-pure.ts';
 import { deckExcerpt } from './for-you-deck-pure.ts';
 import { questionTitle, readableExcerpt, splitOption } from './for-you-pure.ts';
@@ -199,7 +201,7 @@ export function entryTitle(entry: HistoryEntry, translate: (key: string, values?
     case 'agent_invite': return translate('frise.hist_invite_title', { agent: entry.title });
     case 'gateway_proposal': return translate('frise.hist_gateway_title', { name: entry.title });
     case 'project_alert': return translate('frise.hist_alert_title', { repo: entry.title || entry.repository_key });
-    case 'key_entrustment': return translate('frise.hist_key_title', { label: entry.title });
+    case 'subscription_request': return translate(asksKeyEntry(entry) ? 'frise.hist_key_title' : 'frise.hist_setting_title', { label: entry.title });
     default: return entry.title;
   }
 }
@@ -232,12 +234,23 @@ export function entryHeader(entry: HistoryEntry, translate: (key: string, values
     agent_invite: [threadOrKind, entry.detail || kindLabel],
     gateway_proposal: [threadOrKind, entry.actor_handle || kindLabel],
     project_alert: [entry.title || entry.repository_key || kindLabel, entry.actor_handle || kindLabel],
-    key_entrustment: [entry.machine_name || kindLabel, actor || kindLabel],
+    subscription_request: [entry.machine_name || kindLabel, actor || kindLabel],
   };
   return header[entry.kind] || [threadOrKind, actor || kindLabel];
 }
 
-function keyEntrustmentText(entry: HistoryEntry, translate: (key: string, values?: Record<string, unknown>) => string): string {
+const asksKeyEntry = (entry: HistoryEntry) => !entry.setting || entry.setting === 'entrust_key';
+
+function subscriptionRequestText(entry: HistoryEntry, translate: (key: string, values?: Record<string, unknown>) => string): string {
+  if (!asksKeyEntry(entry)) {
+    const named = (value: string): string => {
+      const key = settingValueKey(entry.setting || '', value);
+      if (key) return translate(key);
+      return entry.setting === 'preferred_tool' ? toolDisplayName(value) : value;
+    };
+    const change = translate(`sr.change_${entry.setting}`, { before: named(entry.value_before || ''), value: named(entry.value || '') });
+    return entry.sub_state === 'failed' ? `${change}. ${translate('sr.outdated')}` : change;
+  }
   const values = { machine: entry.machine_name };
   if (entry.sub_state === 'failed') return translate(`abonnements.key_found_${entry.summary || 'connector_failed'}`);
   if (entry.sub_state === 'approved') return translate('ke.on_its_way', values);
@@ -245,7 +258,7 @@ function keyEntrustmentText(entry: HistoryEntry, translate: (key: string, values
 }
 
 export function entryText(entry: HistoryEntry, translate: (key: string, values?: Record<string, unknown>) => string = tp): string {
-  if (entry.kind === 'key_entrustment') return keyEntrustmentText(entry, translate);
+  if (entry.kind === 'subscription_request') return subscriptionRequestText(entry, translate);
   const text = entry.summary || entry.detail || '';
   return entry.kind === 'permission' && /^(allow|deny)$/.test(text) ? '' : text;
 }
