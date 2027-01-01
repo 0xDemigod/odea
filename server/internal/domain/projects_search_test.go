@@ -7,8 +7,8 @@ import (
 
 func TestSearchTokens(t *testing.T) {
 	t.Parallel()
-	got := searchTokens("C æon 日 日本語 .Dot under_score x-y ١٢ Straße")
-	want := []string{"aeon", "日本語", "dot", "under_score", "x-y", "١٢", "strasse"}
+	got := searchTokens("C æon 日 日本語 .Dot under_score x-y ١٢ Straße हिन्दी தமிழ் ค้นหา Bu\u0308cher")
+	want := []string{"aeon", "日本語", "dot", "under_score", "x-y", "١٢", "strasse", "हिन्दी", "தமிழ்", "ค้นหา", "bucher"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("searchTokens = %q, want %q", got, want)
 	}
@@ -60,6 +60,14 @@ func TestScoreRepositoryQuery(t *testing.T) {
 		{"english short word ignored", "org/billing-core", sheet, "a billing", 9},
 		{"english missing word", "org/billing-core", sheet, "billing absent", 0},
 		{"accent", "Bücher service", nil, "bucher", 16},
+		{"hindi mixed", "backup हिन्दी service", nil, "backup हिन्दी", 20},
+		{"hindi mixed miss", "backup service", nil, "backup हिन्दी", 0},
+		{"thai", "ค้นหา service", nil, "ค้นหา", 16},
+		{"thai partial miss", "นหา service", nil, "ค้นหา", 0},
+		{"separate accent in query", "Bücher service", nil, "Bu\u0308cher", 16},
+		{"separate accent in name", "Bu\u0308cher service", nil, "Bücher", 16},
+		{"only combining accent", "billing", nil, "\u0308", 0},
+		{"only separated accents", "billing service", nil, "\u0308 \u0300", 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -83,5 +91,8 @@ func TestRankWhoHandlesInternational(t *testing.T) {
 	if len(results) != 2 || results[0].RepositoryID != 1 || results[0].Score != 9 ||
 		results[1].RepositoryID != 2 || results[1].Score != 4 {
 		t.Fatalf("unexpected results: %+v", results)
+	}
+	if got := RankWhoHandles([]RepoSearchEntry{{RepositoryID: 1, Title: "Billing service", Status: "active"}}, "\u0308 \u0300").Results; len(got) != 0 {
+		t.Fatalf("accent-only topic matched: %+v", got)
 	}
 }

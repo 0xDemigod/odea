@@ -395,6 +395,6 @@ var (
 )
 
 var (
-	searchTokenRe      = regexp.MustCompile(`[\p{L}\p{Nd}][\p{L}\p{Nd}._-]*`)
+	searchTokenRe      = regexp.MustCompile(`[\p{L}\p{Nd}][\p{L}\p{Nd}\p{M}._-]*`)
 	urbanisationHintRe = regexp.MustCompile(`(?i)(?:\bport\b|^\d{2,5}$|\.(?:service|timer|socket|org|com|net|lan|local)\b)`)
 )

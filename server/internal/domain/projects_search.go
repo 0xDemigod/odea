@@ -117,6 +117,9 @@ func foldSearchText(text string) string {
 	var b strings.Builder
 	b.Grow(len(text))
 	for _, r := range strings.ToLower(text) {
+		if r >= '\u0300' && r <= '\u036f' {
+			continue
+		}
 		switch r {
 		case 'à', 'á', 'â', 'ã', 'ä', 'å':
 			b.WriteByte('a')
@@ -195,7 +198,10 @@ func ScoreRepositoryQuery(displayName string, sheet *RepositorySheetVersion, que
 	if q == "" {
 		return 1
 	}
-	phrase := foldSearchText(q)
+	phrase := strings.TrimSpace(foldSearchText(q))
+	if phrase == "" {
+		return 0
+	}
 	words := searchTokens(q)
 	if len(words) == 0 {
 		words = []string{phrase}
@@ -340,7 +346,7 @@ func rankWhoHandlesEntry(entry RepoSearchEntry, acc *refAccumulator, phrase stri
 
 func RankWhoHandles(entries []RepoSearchEntry, topic string) WhoHandlesResponse {
 	query := strings.TrimSpace(topic)
-	phrase := foldSearchText(query)
+	phrase := strings.TrimSpace(foldSearchText(query))
 	words := searchTokens(query)
 	if phrase == "" {
 		return WhoHandlesResponse{Topic: query, Results: []WhoHandlesResult{}}
