@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 func ComputeProjectActivity(rows []AgentActivityRow, threads []ProjectThreadActivity, now time.Time) ProjectActivity {
@@ -133,6 +134,12 @@ func foldSearchText(text string) string {
 			b.WriteByte('u')
 		case 'ý', 'ÿ':
 			b.WriteByte('y')
+		case 'œ':
+			b.WriteString("oe")
+		case 'æ':
+			b.WriteString("ae")
+		case 'ß':
+			b.WriteString("ss")
 		default:
 			b.WriteRune(r)
 		}
@@ -144,7 +151,7 @@ func searchTokens(text string) []string {
 	raw := searchTokenRe.FindAllString(foldSearchText(text), -1)
 	out := make([]string, 0, len(raw))
 	for _, t := range raw {
-		if len(t) >= 2 {
+		if utf8.RuneCountInString(t) >= 2 {
 			out = append(out, t)
 		}
 	}
@@ -185,10 +192,13 @@ func exactMatchBonus(phrase, displayName, title, projectKey string) int {
 
 func ScoreRepositoryQuery(displayName string, sheet *RepositorySheetVersion, query string) int {
 	q := strings.TrimSpace(query)
+	if q == "" {
+		return 1
+	}
 	phrase := foldSearchText(q)
 	words := searchTokens(q)
 	if len(words) == 0 {
-		return 1
+		words = []string{phrase}
 	}
 	var title, mission, purpose, responsibilities, projectKey string
 	var whatToAsk []string
